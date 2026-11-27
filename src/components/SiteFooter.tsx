@@ -6,11 +6,11 @@ import { site } from "@/lib/site";
 export function SiteFooter() {
   const links = site.links.filter((link) => link.href);
   return (
-    <footer className="relative border-t border-white/10 bg-[#08090B] text-neutral-400">
-      <div className="px-6 pt-20 pb-10 md:px-12">
+    <footer className="relative border-t border-white/10 bg-[#08090B] text-neutral-500">
+      <div className="px-6 pt-16 pb-10 md:px-12">
         <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <p className="max-w-[16ch] text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-white md:text-6xl">
+            <p className="max-w-[17ch] bg-linear-to-b from-neutral-200 to-neutral-400 bg-clip-text text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-balance text-transparent md:text-[34px]">
               Products designed and built with care.
             </p>
             {site.email && (
@@ -47,7 +47,7 @@ export function SiteFooter() {
             ))}
           </ul>
         </div>
-        <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
           <span>
             © {new Date().getFullYear()} {site.name}
           </span>

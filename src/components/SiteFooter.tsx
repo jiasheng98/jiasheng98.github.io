@@ -1,3 +1,5 @@
+import { ArrowUp, ArrowUpRight } from "lucide-react";
+
 import { site } from "@/lib/site";
 
 /** Closing footer: a quiet sign-off, contact, links, and a way back up. */
@@ -14,9 +16,14 @@ export function SiteFooter() {
             {site.email && (
               <a
                 href={`mailto:${site.email}`}
-                className="mt-8 inline-flex items-center gap-2 text-lg text-neutral-200 underline decoration-white/20 underline-offset-8 transition hover:text-white hover:decoration-white/60"
+                className="group mt-8 inline-flex items-center gap-2 text-lg text-neutral-200 underline decoration-white/20 underline-offset-8 transition hover:text-white hover:decoration-white/60"
               >
-                {site.email} ↗
+                {site.email}
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-[16px] shrink-0 opacity-70 transition group-hover:opacity-100"
+                  strokeWidth={1.75}
+                />
               </a>
             )}
           </div>
@@ -27,9 +34,14 @@ export function SiteFooter() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition hover:text-white"
+                  className="group inline-flex items-center gap-1.5 transition hover:text-white"
                 >
-                  {link.label} ↗
+                  {link.label}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
+                    strokeWidth={1.75}
+                  />
                 </a>
               </li>
             ))}
@@ -39,8 +51,16 @@ export function SiteFooter() {
           <span>
             © {new Date().getFullYear()} {site.name}
           </span>
-          <a href="#top" className="transition hover:text-white">
-            Back to top ↑
+          <a
+            href="#top"
+            className="group inline-flex items-center gap-1.5 transition hover:text-white"
+          >
+            Back to top
+            <ArrowUp
+              aria-hidden="true"
+              className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
+              strokeWidth={1.75}
+            />
           </a>
         </div>
       </div>

@@ -117,8 +117,20 @@ export function ExplodedView() {
           style={{ opacity: headlineOpacity, y: headlineY }}
           className="pointer-events-none absolute inset-x-0 top-[9vh] px-6 text-center"
         >
-          <p className="font-mono text-[11px] tracking-[0.25em] text-neutral-400 uppercase">
-            Case study — GPTChart.ai
+          <p className="flex items-center justify-center gap-4 text-[13px] [text-shadow:0_1px_12px_rgba(0,0,0,0.9)]">
+            <span
+              aria-hidden="true"
+              className="h-px w-10 bg-linear-to-r from-transparent to-white/30"
+            />
+            <span className="font-mono text-[10px] tracking-[0.25em] text-neutral-400 uppercase">
+              Case study
+            </span>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <span className="font-medium tracking-tight text-white">GPTChart.ai</span>
+            <span
+              aria-hidden="true"
+              className="h-px w-10 bg-linear-to-l from-transparent to-white/30"
+            />
           </p>
           <h1 className="mx-auto mt-5 max-w-[20ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text text-[clamp(32px,4.4vw,64px)] leading-[1.04] font-semibold tracking-[-0.035em] text-transparent">
             A calmer way to read the market.

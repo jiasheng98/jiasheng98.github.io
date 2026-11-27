@@ -2,6 +2,8 @@
 
 import { motion, useScroll, useSpring } from "motion/react";
 
+import { ArrowUpRight } from "lucide-react";
+
 import { site } from "@/lib/site";
 
 /**
@@ -39,9 +41,14 @@ export function SiteHeader() {
             href="https://gptchart.ai"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white"
+            className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white"
           >
-            GPTChart.ai ↗
+            GPTChart.ai
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
+              strokeWidth={1.75}
+            />
           </a>
           {site.email && (
             <a

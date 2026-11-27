@@ -1,29 +1,64 @@
+"use client";
+
+import { motion, useScroll, useSpring } from "motion/react";
+
 import { site } from "@/lib/site";
 
-/** Slim, translucent global header that sits over the scene. */
+/**
+ * Global header: floats over the scene on a soft fade instead of a bar, with a hairline that
+ * fills as you scroll through the page.
+ */
 export function SiteHeader() {
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-[#0A0908]/40 backdrop-blur-md">
-      <div className="mx-auto flex h-12 max-w-6xl items-center justify-between px-6 text-[13px]">
-        <a href="#top" className="font-medium tracking-tight text-neutral-200">
-          {site.name}
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-[#060709]/80 to-transparent"
+      />
+      <div className="relative flex h-16 items-center justify-between px-6 text-[13px] md:px-12">
+        <a href="#top" className="group flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized asset */}
+          <img
+            src="/logo.webp"
+            alt=""
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-full ring-1 ring-white/15"
+          />
+          <span className="font-medium tracking-tight text-white">{site.name}</span>
+          <span aria-hidden="true" className="hidden h-3 w-px bg-white/20 sm:block" />
+          <span className="hidden text-neutral-400 transition group-hover:text-neutral-200 sm:block">
+            {site.role}
+          </span>
         </a>
-        <nav className="flex items-center gap-6 text-neutral-400">
+        <nav className="flex items-center gap-2">
           <a
             href="https://gptchart.ai"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition hover:text-white"
+            className="rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white"
           >
             GPTChart.ai ↗
           </a>
           {site.email && (
-            <a href={`mailto:${site.email}`} className="transition hover:text-white">
-              Contact
+            <a
+              href={`mailto:${site.email}`}
+              className="rounded-full bg-white/10 px-4 py-1.5 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/15"
+            >
+              Get in touch
             </a>
           )}
         </nav>
       </div>
+      {/* Scroll progress. */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: progress }}
+        className="absolute inset-x-0 top-0 h-px origin-left bg-white/50"
+      />
     </header>
   );
 }

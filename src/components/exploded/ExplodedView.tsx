@@ -383,10 +383,20 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
       const to = stops()[index];
       const from = window.scrollY;
       const start = performance.now();
-      const duration = 900 + Math.min(500, Math.abs(to - from) * 0.12);
+      // Pace by how much of the story the move covers: a step between neighbouring stops is
+      // quick; the long move from the agent close-up into the teardown (tilt, glass, parts,
+      // separation) gets a slow, cinematic glide.
+      const dist = section.offsetHeight - window.innerHeight;
+      const covered = Math.abs(to - from) / Math.max(1, dist); // fraction of the timeline
+      const long = covered > 0.15;
+      const duration = long ? Math.min(4200, 1400 + covered * 7500) : 900 + covered * 4000;
       const tick = (now: number) => {
         const t = Math.min(1, (now - start) / duration);
-        const e = 1 - (1 - t) ** 4; // ease-out: responds at once, settles gently
+        const e = long
+          ? t < 0.5
+            ? 4 * t * t * t
+            : 1 - (-2 * t + 2) ** 3 / 2 // ease-in-out: eases into the teardown and out of it
+          : 1 - (1 - t) ** 4; // ease-out: responds at once, settles gently
         window.scrollTo(0, from + (to - from) * e);
         if (t < 1) frame = requestAnimationFrame(tick);
         else target = null;

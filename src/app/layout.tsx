@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 import "./globals.css";
 
-// Placeholder typefaces — swapped once a visual direction is chosen.
+// Geist for text and headings, Geist Mono for labels, counters and numbers.
 const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 

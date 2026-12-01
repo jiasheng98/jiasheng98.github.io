@@ -745,24 +745,10 @@ function CodePlane() {
   );
 }
 
-/** An annotated decision, pinned to a point on the layer (plane px, 960×600). */
-export type Note = { label: string; text: string; at: [x: number, y: number] };
-
-/**
- * Each layer reads as one section of a UX case study: the challenge, the approach taken, and the
- * key decisions — each annotated with a leader line to the element it explains.
- */
 export type Layer = {
   id: string;
   title: string;
-  /** One-line headline for the layer. */
   blurb: string;
-  /** Why this layer mattered: the problem it had to solve. */
-  challenge: string;
-  /** What was done about it, and the reasoning. */
-  approach: string;
-  /** Two or three decisions, pointed at on the layer itself. */
-  notes: Note[];
   Plane: () => ReactNode;
 };
 
@@ -771,189 +757,32 @@ export const LAYERS: Layer[] = [
     id: "visual",
     title: "Visual design",
     blurb: "Dark, quiet, numbers first.",
-    challenge:
-      "Traders watch this screen for hours, often under pressure. Most charting tools compete for attention with gradients, badges and colour everywhere.",
-    approach:
-      "Strip the chrome back to a near-black canvas and one neutral type family, so the only colour on screen is the market itself.",
-    notes: [
-      {
-        label: "Colour",
-        text: "Green and red are reserved for price action. Nothing else competes for them.",
-        at: [400, 360],
-      },
-      {
-        label: "Type",
-        text: "Tabular figures, so prices align and don't jitter as they tick.",
-        at: [96, 138],
-      },
-      {
-        label: "Agent panel",
-        text: "The same quiet surface — it supports the chart instead of competing with it.",
-        at: [850, 260],
-      },
-    ],
     Plane: VisualPlane,
   },
   {
     id: "interaction",
     title: "Interaction",
     blurb: "Everything you can touch, mapped.",
-    challenge:
-      "Power users want every tool within reach — but too many controls bury the chart they exist to serve.",
-    approach:
-      "Every control was specified before it was drawn: its states, its limits and its feedback. Fewer, sharper controls, each with a clear job.",
-    notes: [
-      {
-        label: "Search",
-        text: "Type-ahead across crypto, forex and stocks, from anywhere in the app.",
-        at: [155, 18],
-      },
-      {
-        label: "Timeframes",
-        text: "Up to three at once, numbered in the order picked; the rest lock.",
-        at: [850, 174],
-      },
-      {
-        label: "Agent",
-        text: "Ask in plain words — the answer is drawn onto the chart.",
-        at: [853, 522],
-      },
-    ],
     Plane: InteractionPlane,
   },
-  {
-    id: "content",
-    title: "Content",
-    blurb: "Every string, tagged by role.",
-    challenge:
-      "Financial products tend to drown people in jargon and legal text, right when they need to act quickly.",
-    approach:
-      "Copy written alongside the design, not after it: short literal labels, help placed where the question comes up, and one message catalogue for every language.",
-    notes: [
-      {
-        label: "Help text",
-        text: "Sits directly under the control it explains, in the moment it's needed.",
-        at: [850, 196],
-      },
-      {
-        label: "Localisation",
-        text: "Shipped in five languages from a single catalogue.",
-        at: [130, 104],
-      },
-      {
-        label: "Risk note",
-        text: "Honest, small, and always present — never a pop-up to dismiss.",
-        at: [853, 581],
-      },
-    ],
-    Plane: ContentPlane,
-  },
+  { id: "content", title: "Content", blurb: "Every string, tagged by role.", Plane: ContentPlane },
   {
     id: "layout",
     title: "Layout & grid",
     blurb: "An app shell on an 8px grid.",
-    challenge:
-      "The same screen has to work on a 13-inch laptop and a 49-inch ultrawide without being redesigned twice.",
-    approach:
-      "A fixed agent panel beside a fluid chart, on an 8px spacing rhythm, so the parts that are read stay put and the part that is watched grows.",
-    notes: [
-      {
-        label: "Agent panel",
-        text: "A fixed 320px — line lengths stay comfortable at any width.",
-        at: [853, 320],
-      },
-      {
-        label: "Plot",
-        text: "Absorbs all remaining space, so wider screens simply show more market.",
-        at: [364, 362],
-      },
-      {
-        label: "Rhythm",
-        text: "A 56px top bar; every gap a multiple of 8.",
-        at: [480, 18],
-      },
-    ],
     Plane: LayoutPlane,
   },
   {
     id: "ia",
     title: "Information architecture",
     blurb: "Markets, modes, one symbol page.",
-    challenge:
-      "Three markets, three ways to trade and an account area — an easy product to fragment into a dozen dead ends.",
-    approach:
-      "Everything funnels into one canonical page per symbol, and the three modes are different views over the same data.",
-    notes: [
-      {
-        label: "Entry",
-        text: "One home, four top-level areas — nothing deeper than three clicks.",
-        at: [480, 57],
-      },
-      {
-        label: "Symbol page",
-        text: "Crypto, forex and stocks all lead to the same page shape.",
-        at: [165, 373],
-      },
-      {
-        label: "Modes",
-        text: "Classic, Chat and Canvas share one data model.",
-        at: [435, 163],
-      },
-    ],
     Plane: StructurePlane,
   },
   {
     id: "strategy",
     title: "Strategy",
     blurb: "Who it's for, and why it wins.",
-    challenge:
-      "AI trading tools tend to over-promise and under-explain, and experienced traders tune them out.",
-    approach:
-      "Position the product on explainable insight: the agent shows its reasoning on the chart, and the trader stays in charge of the decision.",
-    notes: [
-      {
-        label: "Audience",
-        text: "Traders who want a second opinion on their own chart.",
-        at: [264, 184],
-      },
-      {
-        label: "The bet",
-        text: "An agent beside the chart beats a chatbot in a box.",
-        at: [264, 432],
-      },
-      {
-        label: "Tone",
-        text: "A professional tool: dark, quiet, precise.",
-        at: [696, 432],
-      },
-    ],
     Plane: StrategyPlane,
   },
-  {
-    id: "code",
-    title: "Engineering",
-    blurb: "Design and code, one continuous process.",
-    challenge:
-      "Interaction detail is usually the first thing lost when a design is handed over to be built.",
-    approach:
-      "The product was engineered in the same components it was designed in, so states, limits and motion made it to production intact.",
-    notes: [
-      {
-        label: "Stack",
-        text: "Next.js, React and TypeScript, with Lightweight Charts for the plot.",
-        at: [112, 20],
-      },
-      {
-        label: "Live data",
-        text: "Prices streamed in real time through a relay on Google Cloud.",
-        at: [300, 347],
-      },
-      {
-        label: "Platform",
-        text: "OpenAI behind the agent; Firebase and Stripe behind accounts and plans.",
-        at: [330, 374],
-      },
-    ],
-    Plane: CodePlane,
-  },
+  { id: "code", title: "Code", blurb: "Then I built it — myself.", Plane: CodePlane },
 ];

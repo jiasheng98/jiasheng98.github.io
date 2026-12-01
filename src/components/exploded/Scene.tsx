@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Line, RoundedBox, useGLTF, useTexture } from "@react-three/drei";
+import { Environment, Line, useGLTF, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
@@ -11,13 +11,13 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import type { MotionValue } from "motion/react";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { LAYERS, PLANE_H, PLANE_W } from "./layers";
 import versions from "./texture-versions.json";
-import { layerSpread, N, phase, showcaseAt, spread, TL } from "./timeline";
+import { layerSpread, N, phase, spread, TL } from "./timeline";
 
 /*
  * Scene units: 100 plane px = 1 unit. Everything lies flat in XZ with screens facing +Y.
@@ -118,12 +118,7 @@ const centreOf = ([l, t, w, h]: Part["rect"]) => [(l + w / 2) / U - W / 2, (t + 
  * The leader line drawn by the parent over the canvas: the scene moves its far end (and a dot)
  * onto the focused layer every frame; the parent anchors the near end on the index entry.
  */
-export type Pointer = React.RefObject<{
-  dots: (HTMLDivElement | null)[];
-  lines: (SVGLineElement | null)[];
-  /** Annotation order (top to bottom) as seen from where the camera is heading, per layer. */
-  order: { layer: number; ids: number[] };
-}>;
+export type Pointer = React.RefObject<{ dot: HTMLDivElement | null; line: SVGLineElement | null }>;
 
 type SceneProps = {
   progress: MotionValue<number>;
@@ -167,9 +162,6 @@ export default function Scene({ progress, active, showLabels, pointer, running }
 
 /* Camera --------------------------------------------------------------------------------- */
 
-/** Where the camera is heading this frame (one scene per page, so module-level is fine). */
-const goalCamera = new THREE.PerspectiveCamera(FOV, 1, 0.6, 400);
-
 function Rig({
   progress,
   active,
@@ -210,11 +202,9 @@ function Rig({
     // Wide shot of the desk → push in over the screen → 3/4 view, backing off as the stack grows;
     // slow orbit while stepping through.
     const deskR = fit * (wide ? 3.2 : 2.9);
-    // Showcase: dwell on the live screen — whole, then the chart, then the agent panel.
-    const shot = showcaseAt(p);
-    let el = lerp(lerp(DESK_EL, shot.el, approach), 30, tilt);
+    let el = lerp(lerp(DESK_EL, 56, approach), 30, tilt);
     let az = lerp(lerp(DESK_AZ, -16, approach), 34, tilt) + steps * 18;
-    let r = lerp(lerp(deskR, fit * 1.15 * shot.zoom, approach), fit * 1.4, tilt) * lerp(1, 1.5, e);
+    let r = lerp(lerp(deskR, fit * 1.15, approach), fit * 1.4, tilt) * lerp(1, 1.5, e);
     let ty = midY(e) + lerp(DESK_LOOK.y, 0, approach);
 
     if (active !== -1) {
@@ -239,8 +229,8 @@ function Rig({
     // Slide the view so the stack sits left of centre, leaving room for the index on the right.
     const deskWeight = 1 - approach + retreat; // 1 in the desk shots, 0 in between
     const shift = wide ? 2.2 * tilt * (1 - back) : 0;
-    const tx = DESK_LOOK.x * deskWeight + shot.x * (1 - tilt);
-    const tz = DESK_LOOK.z * deskWeight + shot.z * (1 - tilt);
+    const tx = DESK_LOOK.x * deskWeight;
+    const tz = DESK_LOOK.z * deskWeight;
 
     const s = state.current;
     const k = 3.2;
@@ -262,23 +252,6 @@ function Rig({
       target.z + s.r * Math.cos(elR) * Math.cos(azR),
     );
     camera.lookAt(target);
-
-    // Also record where the camera is heading (undamped), so annotations can be laid out for the
-    // final view the moment a layer comes into focus, rather than shuffling as the camera eases.
-    const gElR = THREE.MathUtils.degToRad(el);
-    const gAzR = THREE.MathUtils.degToRad(az);
-    const gx = Math.cos(gAzR) * shift + tx;
-    const gz = -Math.sin(gAzR) * shift + tz;
-    goalCamera.position.set(
-      gx + r * Math.cos(gElR) * Math.sin(gAzR),
-      ty + r * Math.sin(gElR),
-      gz + r * Math.cos(gElR) * Math.cos(gAzR),
-    );
-    goalCamera.fov = FOV;
-    goalCamera.aspect = aspect;
-    goalCamera.updateProjectionMatrix();
-    goalCamera.lookAt(gx, ty, gz);
-    goalCamera.updateMatrixWorld();
   });
 
   return null;
@@ -426,7 +399,7 @@ const componentTop = new THREE.MeshStandardMaterial({
 });
 const board = new THREE.MeshStandardMaterial({ color: "#0F1013", metalness: 0.3, roughness: 0.6 });
 
-/** Cover glass: a faint mirror that catches the lamp, like the real thing. */
+/** Cover glass; its opacity is animated per frame (there is only ever one). */
 const glassMaterial = new THREE.MeshStandardMaterial({
   color: "#FFFFFF",
   metalness: 1,
@@ -482,19 +455,13 @@ function Sheet({
  */
 const SCENE = "/scene";
 const HDRI_URL = `${SCENE}/hdri/brown_photostudio_02_1k.hdr`;
-const PLANT_URL = `${SCENE}/models/potted_plant_04/potted_plant_04.gltf`;
-useGLTF.preload(PLANT_URL);
+const LAMP_URL = `${SCENE}/models/desk_lamp_arm_01/desk_lamp_arm_01.gltf`;
+useGLTF.preload(LAMP_URL);
 
 const WALL_Z = -10;
 const DESK_FRONT_Z = 28;
 const UNITS_PER_METRE = 36.7; // tablet: 28 cm ≈ 10.3 units
-/* LED bar lamp: round base, slim stem, a light bar reaching out over the desk. */
-const LAMP = { x: -9.5, z: -5.5, stem: 10.5, bar: 9, turn: -0.35 };
-const LAMP_HEAD: [number, number, number] = [
-  LAMP.x + LAMP.bar * 0.55 * Math.cos(LAMP.turn),
-  0, // set relative to the desk in Room
-  LAMP.z - LAMP.bar * 0.55 * Math.sin(LAMP.turn),
-];
+const LAMP_SCALE = 0.78 * UNITS_PER_METRE * 0.55;
 const LAMP_INTENSITY = 2400;
 
 /* Seeded random, so procedural content is identical on every load. */
@@ -1079,7 +1046,7 @@ function IPhone() {
             <mesh material={titanium} position-y={0.06} castShadow>
               <cylinderGeometry args={[0.27, 0.28, 0.12, 48]} />
             </mesh>
-            <mesh material={lensGlass} position-y={0.121} rotation-x={-Math.PI / 2}>
+            <mesh material={lensGlass} position-y={0.121}>
               <circleGeometry args={[0.2, 40]} />
             </mesh>
             <mesh position-y={0.122} rotation-x={-Math.PI / 2}>
@@ -1118,22 +1085,17 @@ function useFinishedModel(url: string, finish: (mesh: THREE.Mesh) => void) {
   }, [scene]);
 }
 
-/** Re-finish the scanned plant: matte black pot, its own leaves and soil; hide its ground disc. */
-function finishPlant(mesh: THREE.Mesh) {
-  // Mesh names are "potted_plant_04_<part>", so match on the part suffix.
-  const part = mesh.name.split("_").pop();
-  if (part === "ground") mesh.visible = false;
-  else if (part === "pot") mesh.material = matteBlack;
-  else if (part === "plant") {
-    // The scan's leaves are correct but go near-black in this dark room: lift them, and let a
-    // touch of their own colour glow so the green reads.
-    const leaf = (mesh.material as THREE.MeshStandardMaterial).clone();
-    leaf.color.setScalar(1.9);
-    leaf.envMapIntensity = 3;
-    leaf.emissive.set("#16300F");
-    leaf.emissiveMap = leaf.map;
-    leaf.emissiveIntensity = 0.55;
-    mesh.material = leaf;
+/**
+ * The scanned lamp is orange: re-finish it matte black. Its bulb is hidden — the spotlight sits
+ * where the bulb was, and a visible bulb only glints through small gaps in the scanned shade.
+ */
+function finishLamp(mesh: THREE.Mesh) {
+  const isBulb = (mesh.material as THREE.Material).name.includes("light");
+  mesh.userData.bulb = isBulb;
+  mesh.material = matteBlack;
+  if (isBulb) {
+    mesh.visible = false;
+    mesh.castShadow = false;
   }
 }
 
@@ -1379,466 +1341,6 @@ function nightViewTexture() {
   return tex;
 }
 
-/* Desk accessories ------------------------------------------------------------------------- */
-
-const whiteGloss = new THREE.MeshPhysicalMaterial({
-  color: "#F2F2F0",
-  roughness: 0.25,
-  clearcoat: 1,
-  clearcoatRoughness: 0.1,
-});
-const blackLeather = new THREE.MeshStandardMaterial({ color: "#121110", roughness: 0.7 });
-
-/** Earbuds charging case: a soft white pebble with a lid seam and a status light. */
-function EarbudsCase() {
-  return (
-    <group>
-      <RoundedBox
-        args={[2.0, 0.85, 1.7]}
-        radius={0.38}
-        smoothness={6}
-        position-y={0.425}
-        castShadow
-        receiveShadow
-      >
-        <primitive object={whiteGloss} attach="material" />
-      </RoundedBox>
-      <mesh position={[0, 0.56, 0.851]}>
-        <planeGeometry args={[1.7, 0.012]} />
-        <meshBasicMaterial color="#B9B9B5" />
-      </mesh>
-      <mesh position={[0, 0.34, 0.852]}>
-        <circleGeometry args={[0.035, 12]} />
-        <meshBasicMaterial color="#5BE38A" toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
-
-/** A thick arc band (like a saddle or headband) in the XY plane, extruded along z, centred. */
-function arcBand(inner: number, outer: number, depth: number, from: number, to: number) {
-  return cached(`arc:${inner}:${outer}:${depth}:${from}:${to}`, () => {
-    const shape = new THREE.Shape();
-    shape.absarc(0, 0, outer, from, to, false);
-    shape.absarc(0, 0, inner, to, from, true);
-    shape.closePath();
-    const g = new THREE.ExtrudeGeometry(shape, {
-      depth,
-      curveSegments: 48,
-      bevelEnabled: true,
-      bevelThickness: 0.06,
-      bevelSize: 0.06,
-      bevelSegments: 3,
-    });
-    return g.translate(0, 0, -depth / 2);
-  });
-}
-
-const WALNUT = `${SCENE}/textures/american_walnut_veneer`;
-
-const headphoneShell = new THREE.MeshStandardMaterial({
-  color: "#7C7F86",
-  metalness: 0.9,
-  roughness: 0.3,
-});
-
-/**
- * Over-ear headphones on a walnut stand: tray base, flat black upright, curved walnut saddle.
- * Rounded-rectangle aluminium cups with deep knit cushions, a wide knit canopy under a slim steel
- * frame, telescoping steel arms, crown and button on the right cup. The earbuds case sits on the
- * tray. Units are scene units (~2.7 mm).
- */
-function HeadphoneStand({ fabric }: { fabric: THREE.Texture }) {
-  const knitTex = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#2E3034",
-        roughness: 1,
-        normalMap: fabric,
-        normalScale: new THREE.Vector2(1.4, 1.4),
-      }),
-    [fabric],
-  );
-  // Real walnut veneer (CC0 scan), grain running along the tray and the saddle.
-  const walnutMaps = useTexture(
-    { map: `${WALNUT}_diff.webp`, normalMap: `${WALNUT}_nor.webp` },
-    (loaded) => {
-      const list = Array.isArray(loaded) ? loaded : [loaded];
-      list[0].colorSpace = THREE.SRGBColorSpace; // the colour map comes first
-      for (const tex of list) {
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(0.25, 0.25);
-        tex.anisotropy = 16;
-      }
-    },
-  );
-  const walnut = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        ...walnutMaps,
-        color: "#D39A6A",
-        roughness: 0.45,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.35,
-      }),
-    [walnutMaps],
-  );
-
-  // The slab's caps are UV-mapped 0..1 across the tray: give them their own grain scale.
-  const walnutTray = useMemo(() => {
-    const map = walnutMaps.map.clone();
-    map.repeat.set(0.45, 0.45);
-    map.needsUpdate = true;
-    return new THREE.MeshPhysicalMaterial({
-      map,
-      color: "#D39A6A",
-      roughness: 0.45,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.35,
-    });
-  }, [walnutMaps]);
-
-  const POST = 9.2; // top of the upright
-  const SADDLE = 2.4; // saddle outer radius — close to the headband's, so the band nests on it
-  const saddleY = POST - SADDLE + 0.5; // saddle arc centre, so its crown sits just above the post
-  const R = 2.55; // headband radius (inner surface)
-  const bandY = saddleY + SADDLE + 0.02 - R; // headband centre: canopy rests on the saddle
-  const cupY = bandY - 2.65;
-
-  return (
-    <group>
-      {/* Walnut tray: a softly rounded slab with a matching shallow well. */}
-      <mesh
-        geometry={sheetGeometry(6.6, 3.8, 0.45, 1.3)}
-        material={[walnutTray, walnut]}
-        position-y={0.225}
-        castShadow
-        receiveShadow
-      />
-      <mesh geometry={flatRounded(5.9, 3.1, 1.0)} position-y={0.452}>
-        <meshStandardMaterial color="#B07A50" map={walnutTray.map} roughness={0.7} />
-      </mesh>
-      {/* Black upright at the back of the tray, softened edges. */}
-      <RoundedBox
-        args={[0.42, POST, 0.85]}
-        radius={0.12}
-        smoothness={4}
-        position={[0, POST / 2, -1.2]}
-        castShadow
-      >
-        <primitive object={matteBlack} attach="material" />
-      </RoundedBox>
-      {/* Curved walnut saddle. */}
-      <mesh
-        geometry={arcBand(SADDLE - 0.4, SADDLE, 1.5, 0.55, Math.PI - 0.55)}
-        material={walnut}
-        position={[0, saddleY, -1.2]}
-        castShadow
-        receiveShadow
-      />
-
-      {/* Headphones (in line with the saddle). */}
-      <group position-z={-1.2}>
-        {/* Wide knit canopy, and the slim steel frame above it at front and back. */}
-        <mesh
-          geometry={arcBand(R, R + 0.16, 1.7, 0.05, Math.PI - 0.05)}
-          material={knitTex}
-          position-y={bandY}
-          castShadow
-        />
-        {[-0.75, 0.75].map((z) => (
-          <mesh
-            key={z}
-            geometry={arcBand(R + 0.2, R + 0.34, 0.14, 0, Math.PI)}
-            material={steelBright}
-            position={[0, bandY, z]}
-            castShadow
-          />
-        ))}
-        {[-1, 1].map((side) => (
-          <group key={side} position-x={side * (R + 0.27)}>
-            {/* Telescoping arms down to the cup. */}
-            {[-0.75, 0.75].map((z) => (
-              <mesh key={z} material={steelBright} position={[0, bandY - 0.7, z * 0.6]} castShadow>
-                <cylinderGeometry args={[0.07, 0.07, 1.4, 12]} />
-              </mesh>
-            ))}
-            <mesh material={headphoneShell} position-y={bandY - 1.4} castShadow>
-              <boxGeometry args={[0.3, 0.2, 1.1]} />
-            </mesh>
-            {/* Cup: aluminium shell, deep cushion facing in, dark mesh inside. */}
-            <group position-y={cupY}>
-              <RoundedBox
-                args={[0.95, 2.75, 2.25]}
-                radius={0.42}
-                smoothness={6}
-                castShadow
-                receiveShadow
-              >
-                <primitive object={headphoneShell} attach="material" />
-              </RoundedBox>
-              <RoundedBox
-                args={[0.85, 2.55, 2.05]}
-                radius={0.38}
-                smoothness={6}
-                position-x={-side * 0.82}
-                castShadow
-              >
-                <primitive object={knitTex} attach="material" />
-              </RoundedBox>
-              <mesh position-x={-side * 1.252} rotation-y={(-side * Math.PI) / 2}>
-                <planeGeometry args={[1.1, 1.6]} />
-                <meshStandardMaterial color="#0B0B0C" roughness={1} normalMap={fabric} />
-              </mesh>
-              {side === 1 && (
-                <>
-                  <mesh material={steelBright} position={[0.05, 1.43, 0.55]} castShadow>
-                    <cylinderGeometry args={[0.2, 0.2, 0.26, 28]} />
-                  </mesh>
-                  <mesh material={headphoneShell} position={[0.05, 1.4, -0.45]}>
-                    <boxGeometry args={[0.22, 0.12, 0.5]} />
-                  </mesh>
-                </>
-              )}
-            </group>
-          </group>
-        ))}
-      </group>
-
-      {/* Earbuds case on the tray. */}
-      <group position={[1.6, 0.5, 0.7]} rotation-y={-0.25} scale={0.75}>
-        <EarbudsCase />
-      </group>
-    </group>
-  );
-}
-
-/** A closed hardcover notebook with an elastic band. */
-function ClosedNotebook() {
-  return (
-    <group>
-      <RoundedBox args={[4.8, 0.62, 6.8]} radius={0.08} position-y={0.31} castShadow receiveShadow>
-        <primitive object={blackLeather} attach="material" />
-      </RoundedBox>
-      <mesh position={[0.1, 0.31, 0]}>
-        <boxGeometry args={[4.66, 0.48, 6.66]} />
-        <meshStandardMaterial color="#E4DFD4" roughness={0.9} />
-      </mesh>
-      <mesh position={[1.7, 0.32, 0]}>
-        <boxGeometry args={[0.18, 0.66, 6.86]} />
-        <meshStandardMaterial color="#0A0A0A" roughness={0.55} />
-      </mesh>
-    </group>
-  );
-}
-
-/** A desktop bookstand: black metal ends holding a row of upright books, spines out. */
-const BOOKS: [thick: number, tall: number, colour: string, title: string][] = [
-  [0.9, 8.6, "#1B1C1F", "MARKET STRUCTURE"],
-  [0.7, 8.0, "#D9D3C6", "INTERFACE"],
-  [1.1, 8.8, "#2D3036", "THE RISK BOOK"],
-  [0.6, 7.6, "#141414", "SYSTEMS"],
-  [0.95, 8.4, "#43464D", "DESIGNING PRODUCTS"],
-  [0.75, 8.1, "#1E2023", "CAPITAL"],
-  [0.85, 7.8, "#B9B2A4", "FORM & FUNCTION"],
-];
-
-/** A printed spine: cloth grain, title running bottom-to-top, bands and a publisher mark. */
-function spineTexture(colour: string, title: string, seed: number) {
-  const w = 96;
-  const h = 960;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  const rand = rng(seed);
-  if (ctx) {
-    ctx.fillStyle = colour;
-    ctx.fillRect(0, 0, w, h);
-    // Cloth grain.
-    for (let i = 0; i < 2600; i++) {
-      ctx.fillStyle = rand() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.08)";
-      ctx.fillRect(rand() * w, rand() * h, 1, 2 + rand() * 6);
-    }
-    const light = parseInt(colour.slice(1, 3), 16) > 128;
-    const ink = light ? "#26262A" : "#D8D4CA";
-    ctx.fillStyle = ink;
-    ctx.fillRect(10, 40, w - 20, 3);
-    ctx.fillRect(10, h - 150, w - 20, 3);
-    ctx.save();
-    ctx.translate(w / 2 + 12, h - 190);
-    ctx.rotate(-Math.PI / 2);
-    ctx.font = "600 34px ui-sans-serif, -apple-system, 'Helvetica Neue', sans-serif";
-    ctx.fillText(title, 0, 0);
-    ctx.restore();
-    // Publisher mark.
-    ctx.beginPath();
-    ctx.arc(w / 2, h - 80, 14, 0, Math.PI * 2);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-const steelBright = new THREE.MeshStandardMaterial({
-  color: "#C9CCD2",
-  metalness: 1,
-  roughness: 0.18,
-});
-/**
- * The top of a book: cover boards in the book's colour on each side, and between them the page
- * block — hundreds of fine, uneven page lines running front to back, warm off-white with a soft
- * shadow where the pages meet the boards. Canvas x = across the book's thickness.
- */
-function pageEdgeTexture(colour: string, seed: number) {
-  const w = 128;
-  const h = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  const rand = rng(seed);
-  if (ctx) {
-    const board = 9;
-    ctx.fillStyle = colour;
-    ctx.fillRect(0, 0, w, h);
-    // Page block, inset from the boards.
-    ctx.fillStyle = "#E6DFD0";
-    ctx.fillRect(board, 6, w - board * 2, h - 12);
-    for (let x = board; x < w - board; x++) {
-      const tone = rand();
-      if (tone < 0.45) continue;
-      ctx.fillStyle =
-        tone > 0.85
-          ? "rgba(120,104,82,0.28)"
-          : tone > 0.65
-            ? "rgba(150,135,110,0.16)"
-            : "rgba(255,252,244,0.35)";
-      ctx.fillRect(x, 6, 1, h - 12);
-    }
-    // Slight ageing toward the open (fore) edge, and shadow against each board.
-    const age = ctx.createLinearGradient(0, 0, 0, h);
-    age.addColorStop(0, "rgba(160,130,90,0.14)");
-    age.addColorStop(0.3, "rgba(160,130,90,0)");
-    ctx.fillStyle = age;
-    ctx.fillRect(board, 6, w - board * 2, h - 12);
-    for (const [x0, dir] of [
-      [board, 1],
-      [w - board, -1],
-    ] as const) {
-      const g = ctx.createLinearGradient(x0, 0, x0 + dir * 10, 0);
-      g.addColorStop(0, "rgba(40,32,24,0.45)");
-      g.addColorStop(1, "rgba(40,32,24,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(Math.min(x0, x0 + dir * 10), 6, 10, h - 12);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-const SHELF_W = BOOKS.reduce((n, [t]) => n + t + 0.04, 0);
-/** Centre x of each book along the stand. */
-const BOOK_X = BOOKS.map((_, i) => {
-  const before = BOOKS.slice(0, i).reduce((n, [t]) => n + t + 0.04, 0);
-  return -SHELF_W / 2 + before + BOOKS[i][0] / 2;
-});
-
-function Bookstand({ cloth }: { cloth: THREE.Texture }) {
-  const covers = useMemo(
-    () =>
-      BOOKS.map(([, , colour, title], i) => {
-        const board = new THREE.MeshStandardMaterial({
-          color: colour,
-          roughness: 0.85,
-          normalMap: cloth,
-          normalScale: new THREE.Vector2(0.6, 0.6),
-        });
-        const spine = new THREE.MeshStandardMaterial({
-          map: spineTexture(colour, title, 50 + i),
-          roughness: 0.8,
-        });
-        const pages = new THREE.MeshStandardMaterial({
-          map: pageEdgeTexture(colour, 90 + i),
-          roughness: 0.95,
-        });
-        // Box faces: +x, -x, +y (page edges), -y, +z (spine), -z (fore edge, unseen).
-        return [board, board, pages, pages, spine, board];
-      }),
-    [cloth],
-  );
-  const depth = 5.6;
-  const width = SHELF_W;
-  return (
-    <group>
-      <mesh material={matteBlack} position-y={0.06} castShadow receiveShadow>
-        <boxGeometry args={[width + 0.4, 0.12, depth]} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          material={matteBlack}
-          position={[side * (width / 2 + 0.12), 2.2, 0]}
-          castShadow
-        >
-          <boxGeometry args={[0.12, 4.2, depth]} />
-        </mesh>
-      ))}
-      {BOOKS.map(([t, h], i) => (
-        <mesh
-          key={i}
-          material={covers[i]}
-          position={[BOOK_X[i], 0.12 + h / 2, 0]}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[t, h, depth - 0.2]} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function DeskAccessories({ plant, fabric }: { plant: THREE.Object3D; fabric: THREE.Texture }) {
-  return (
-    <group>
-      {/* Soft fills so the sides of the desk aren't lost outside the lamp's pool. */}
-      <pointLight
-        position={[-15, TABLE_Y + 9, 2]}
-        color="#FFE6CC"
-        intensity={55}
-        distance={22}
-        decay={2}
-      />
-      <pointLight
-        position={[17, TABLE_Y + 12, 1]}
-        color="#FFE6CC"
-        intensity={95}
-        distance={26}
-        decay={2}
-      />
-      {/* Left: bookstand at the back, a plant in front of it. */}
-      <group position={[-17, TABLE_Y, -6.5]} rotation-y={0.25} scale={0.78}>
-        <Bookstand cloth={fabric} />
-      </group>
-      <primitive object={plant} position={[-12.8, TABLE_Y, 1.4]} scale={UNITS_PER_METRE * 0.5} />
-      {/* Right: headphones on their walnut stand at the back, a closed notebook in front. */}
-      <group position={[20.4, TABLE_Y, -4.8]} rotation-y={-0.35}>
-        <HeadphoneStand fabric={fabric} />
-      </group>
-      <group position={[20.2, TABLE_Y, 7.2]} rotation-y={-0.22}>
-        <ClosedNotebook />
-      </group>
-    </group>
-  );
-}
-
 /* Cable management ------------------------------------------------------------------------ */
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#121214", roughness: 0.62 });
@@ -1879,7 +1381,7 @@ const CABLES: [number, number, number][][] = [
   ],
   // Lamp cord, from the back of its base.
   [
-    [-9.6, ON_DESK, -7.2],
+    [-9.6, ON_DESK, -6.7],
     [-9.4, ON_DESK, -7.6],
     [-8.4, ON_DESK, -8.4],
     [-6.9, ON_DESK, -8.85],
@@ -1887,8 +1389,8 @@ const CABLES: [number, number, number][][] = [
   ],
   // Clock, from the back of the wedge, off the mat and into the far end of the raceway.
   [
-    [12.3, MAT_TOP + 0.09, -3.95],
-    [12.6, ON_MAT, -4.7],
+    [12.55, MAT_TOP + 0.12, -4.2],
+    [12.8, ON_MAT, -4.8],
     [13.0, ON_MAT, -5.85],
     [13.1, ON_DESK, -6.35],
     [13.35, ON_DESK, -7.6],
@@ -1940,7 +1442,7 @@ function CableManagement() {
 
 function Room({ progress }: { progress: MotionValue<number> }) {
   const deskTop = useDeskTop();
-  const plant = useFinishedModel(PLANT_URL, finishPlant);
+  const lamp = useFinishedModel(LAMP_URL, finishLamp);
   const clock = useMemo(() => createClock(), []);
   const lampLight = useRef<THREE.SpotLight>(null);
   const linen = useLinen();
@@ -1956,6 +1458,19 @@ function Room({ progress }: { progress: MotionValue<number> }) {
     o.position.set(-ROOM_OFFSET[0] + 0.5, TABLE_Y, -ROOM_OFFSET[2] - 1); // on the tablet
     return o;
   }, []);
+
+  // Put the spotlight inside the lamp's head, wherever the scanned bulb ends up after placement.
+  useLayoutEffect(() => {
+    lamp.updateWorldMatrix(true, true);
+    let bulb: THREE.Object3D | undefined;
+    lamp.traverse((o) => {
+      if (o.userData.bulb) bulb = o;
+    });
+    if (bulb && lampLight.current) {
+      const world = new THREE.Box3().setFromObject(bulb).getCenter(new THREE.Vector3());
+      lampLight.current.position.copy(lampLight.current.parent?.worldToLocal(world) ?? world);
+    }
+  }, [lamp]);
 
   useFrame(() => {
     // While the stack is apart the lamp dims, so the room recedes behind the layers and the
@@ -2064,33 +1579,27 @@ function Room({ progress }: { progress: MotionValue<number> }) {
         distance={70}
       />
 
-      {/* LED bar lamp — the key light, aimed at the tablet. */}
-      <group position={[LAMP.x, TABLE_Y, LAMP.z]} rotation-y={LAMP.turn}>
-        <mesh material={matteBlack} position-y={0.15} castShadow receiveShadow>
-          <cylinderGeometry args={[1.55, 1.65, 0.3, 64]} />
+      {/* Lamp — the key light, aimed at the tablet. */}
+      {/*
+        The scan is a clamp lamp: sink its clamp into the desk (model y 0.012 m = top of the
+        clamp) and stand it on a weighted round base instead. Base sizes are in model metres.
+      */}
+      <group
+        position={[-9.5, TABLE_Y - 0.012 * LAMP_SCALE, -5.5]}
+        rotation-y={0.9 + Math.PI}
+        scale={LAMP_SCALE}
+      >
+        <primitive object={lamp} />
+        <mesh material={matteBlack} position={[0, 0.012 + 0.009, 0.012]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.07, 0.075, 0.018, 64]} />
         </mesh>
-        <mesh material={matteBlack} position-y={LAMP.stem / 2} castShadow>
-          <cylinderGeometry args={[0.12, 0.12, LAMP.stem, 20]} />
+        <mesh material={matteBlack} position={[0, 0.012 + 0.024, 0.012]} castShadow>
+          <cylinderGeometry args={[0.016, 0.02, 0.012, 32]} />
         </mesh>
-        <mesh material={matteBlack} position-y={LAMP.stem}>
-          <sphereGeometry args={[0.22, 20, 16]} />
-        </mesh>
-        <group position={[LAMP.bar / 2 - 0.3, LAMP.stem, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[LAMP.bar, 0.3, 0.8]} />
-            <primitive object={matteBlack} attach="material" />
-          </mesh>
-          {/* The LED strip on its underside. */}
-          <mesh position-y={-0.152} rotation-x={Math.PI / 2}>
-            <planeGeometry args={[LAMP.bar - 0.5, 0.5]} />
-            <meshBasicMaterial color="#FFF3E2" toneMapped={false} />
-          </mesh>
-        </group>
       </group>
       <primitive object={lampTarget} />
       <spotLight
         ref={lampLight}
-        position={[LAMP_HEAD[0], TABLE_Y + LAMP.stem - 0.4, LAMP_HEAD[2]]}
         target={lampTarget}
         color="#FFF2E2"
         intensity={LAMP_INTENSITY}
@@ -2107,7 +1616,6 @@ function Room({ progress }: { progress: MotionValue<number> }) {
       />
 
       <CableManagement />
-      <DeskAccessories plant={plant} fabric={linen.normalMap} />
 
       {/* Laptop, back centre — the code behind the product. */}
       <group position={[0, TABLE_Y + MAT_T, -1.6]} rotation-y={0.04}>
@@ -2115,7 +1623,7 @@ function Room({ progress }: { progress: MotionValue<number> }) {
       </group>
 
       {/* Wedge clock in black-stained wood, digits glowing through its front face. */}
-      <group position={[11.6, TABLE_Y + MAT_T, -3.2]} rotation-y={-0.78} scale={0.72}>
+      <group position={[11.6, TABLE_Y + MAT_T, -3.2]} rotation-y={-0.78}>
         <mesh geometry={wedgeGeometry(6.2, 2.8, 2.6)} castShadow receiveShadow>
           <meshStandardMaterial
             color="#141414"
@@ -2279,36 +1787,8 @@ function Display({
   );
 }
 
+const POINTER_ANCHOR = new THREE.Vector3(W / 2, T / 2, 0); // middle of a sheet's right edge
 const scratch = new THREE.Vector3();
-
-/**
- * Where an annotation sits on sheet `index`, in the sheet's local space. On the top sheet the
- * point rides along with whichever exploded part it lands on.
- */
-function noteAnchor(index: number, [px, py]: [number, number], partsSpread: number) {
-  scratch.set(px / U - W / 2, T / 2 + 0.03, py / U - D / 2);
-  if (index === 0) {
-    const part = PARTS.find(
-      (pt) =>
-        !pt.chip &&
-        px >= pt.rect[0] &&
-        px <= pt.rect[0] + pt.rect[2] &&
-        py >= pt.rect[1] &&
-        py <= pt.rect[1] + pt.rect[3],
-    );
-    if (part) {
-      scratch.x += part.to[0] * partsSpread;
-      scratch.y += part.to[1] * partsSpread;
-      scratch.z += part.to[2] * partsSpread;
-    }
-  }
-  return scratch;
-}
-
-/** Record the annotation order for a layer (a plain ref write, outside React's render model). */
-function setNoteOrder(target: NonNullable<Pointer["current"]>, layer: number, ids: number[]) {
-  target.order = { layer, ids };
-}
 
 /** Imperative per-frame DOM write, kept outside React's render model on purpose. */
 function placePointer(dot: HTMLDivElement, line: SVGLineElement, x: number, y: number) {
@@ -2335,51 +1815,26 @@ function useSheetMotion(
     const above = active !== -1 && index < active;
     const focused = active === index;
 
-    // Sheets above the focus fly out of frame; sheets below it dim.
-    // A slower ease (not a snap), so the lift reads as motion rather than a cut.
-    peel.current = THREE.MathUtils.damp(peel.current, above ? 1 : 0, 1.9, dt);
+    // Sheets above the focus lift out of frame; sheets below it dim.
+    peel.current = THREE.MathUtils.damp(peel.current, above ? 24 : 0, 3, dt);
     const targetBright = active === -1 || focused ? 1 : 0.28;
     bright.current = THREE.MathUtils.damp(bright.current, targetBright, 5, dt);
 
-    if (group.current) {
-      // Sheets above the focus fly up and back over the stack, tilting away as they go —
-      // an arc you can follow, instead of jumping out of frame.
-      const k = peel.current;
-      group.current.position.y = sheetY(index, layerSpread(p, index)) + k * 11;
-      group.current.position.z = -k * 9;
-      group.current.rotation.x = -k * 0.45;
-    }
+    if (group.current)
+      group.current.position.y = sheetY(index, layerSpread(p, index)) + peel.current;
     for (const m of materials.current) m.color.setScalar(bright.current);
 
-    // The focused sheet pins each annotation's leader line to the element it explains.
+    // The focused sheet carries the leader line from the index column.
     const target = pointer.current;
-    if (focused && group.current && target) {
-      const partsSpread = phase(p, TL.parts) * (1 - phase(p, TL.reassemble));
-      // Lay the callouts out once per layer, from the camera's destination.
-      if (target.order.layer !== index) {
-        const notes = LAYERS[index].notes;
-        const ys = notes.map((note) => {
-          group.current!.localToWorld(noteAnchor(index, note.at, 1)).project(goalCamera);
-          return -scratch.y;
-        });
-        setNoteOrder(
-          target,
-          index,
-          notes.map((_, j) => j).sort((a, b) => ys[a] - ys[b]),
-        );
-      }
-      LAYERS[index].notes.forEach((note, j) => {
-        const dot = target.dots[j];
-        const line = target.lines[j];
-        if (!dot || !line || !group.current) return;
-        group.current.localToWorld(noteAnchor(index, note.at, partsSpread)).project(camera);
-        placePointer(
-          dot,
-          line,
-          ((scratch.x + 1) / 2) * size.width,
-          ((1 - scratch.y) / 2) * size.height,
-        );
-      });
+    if (focused && group.current && target?.dot && target.line) {
+      scratch.copy(POINTER_ANCHOR);
+      group.current.localToWorld(scratch).project(camera);
+      placePointer(
+        target.dot,
+        target.line,
+        ((scratch.x + 1) / 2) * size.width,
+        ((1 - scratch.y) / 2) * size.height,
+      );
     }
   });
 

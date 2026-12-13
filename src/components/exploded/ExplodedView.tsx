@@ -194,6 +194,12 @@ export function ExplodedView() {
           </p>
           <a
             href="#case-study"
+            onClick={(e) => {
+              const el = document.getElementById("case-study");
+              if (!el || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              glideTo(el, reduceMotion);
+            }}
             className="pointer-events-auto mt-7 inline-flex items-center gap-1.5 text-[13px] text-neutral-300 underline decoration-white/25 underline-offset-4 transition hover:text-white hover:decoration-white/60"
           >
             Read the case study
@@ -553,6 +559,28 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
       window.removeEventListener("touchend", onTouchEnd);
     };
   }, [ref, enabled]);
+}
+
+/** Eased scroll to an element (honouring its scroll-margin-top), then update the URL hash. */
+function glideTo(el: HTMLElement, instant: boolean | null) {
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const to = el.getBoundingClientRect().top + window.scrollY - margin;
+  const from = window.scrollY;
+  const done = () => history.replaceState(null, "", `#${el.id}`);
+  if (instant || Math.abs(to - from) < 2) {
+    window.scrollTo(0, to);
+    return done();
+  }
+  const duration = Math.min(1100, 600 + Math.abs(to - from) * 0.15);
+  const start = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / duration);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; // ease-in-out
+    window.scrollTo(0, from + (to - from) * e);
+    if (t < 1) requestAnimationFrame(tick);
+    else done();
+  };
+  requestAnimationFrame(tick);
 }
 
 /** Phones get a caption instead of the index column. */

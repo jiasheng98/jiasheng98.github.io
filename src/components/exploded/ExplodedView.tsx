@@ -9,6 +9,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
+import { ArrowDown } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -158,6 +159,13 @@ export function ExplodedView() {
               </div>
             ))}
           </dl>
+          <a
+            href="#case-study"
+            className="pointer-events-auto mt-8 inline-flex items-center gap-1.5 text-[13px] text-neutral-400 underline decoration-white/20 underline-offset-4 transition hover:text-white hover:decoration-white/60"
+          >
+            Skip to the full story
+            <ArrowDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+          </a>
         </motion.div>
         <motion.div
           style={{ opacity: headlineOpacity }}

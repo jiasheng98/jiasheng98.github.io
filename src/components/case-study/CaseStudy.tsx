@@ -152,7 +152,7 @@ export function CaseStudy() {
                 </figure>
               ))}
             </div>
-            <dl className="mt-10 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-5">
+            <dl className="mt-10 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-3">
               {system.rules.map((r) => (
                 <div key={r.k} className="bg-[#0D0C0B] p-4">
                   <Label as="dt">{r.k}</Label>

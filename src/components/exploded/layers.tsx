@@ -494,9 +494,8 @@ const NODES: Node[] = [
   { id: "crypto", label: "Crypto", x: 40, y: 250, w: 76 },
   { id: "forex", label: "Forex", x: 128, y: 250, w: 76 },
   { id: "stock", label: "Stock", x: 216, y: 250, w: 76 },
-  { id: "classic", label: "Classic", x: 330, y: 250, w: 70 },
-  { id: "chat", label: "Chat", x: 410, y: 250, w: 60 },
-  { id: "canvas", label: "Canvas", x: 480, y: 250, w: 70 },
+  { id: "classic", label: "Classic", x: 345, y: 250, w: 70 },
+  { id: "canvas", label: "Canvas", x: 455, y: 250, w: 70 },
   { id: "strategies", label: "Strategies", x: 580, y: 250, w: 90 },
   { id: "backtest", label: "Backtest", x: 680, y: 250, w: 80 },
   { id: "keys", label: "API keys", x: 770, y: 250, w: 80 },
@@ -516,7 +515,6 @@ const EDGES: [string, string][] = [
   ["markets", "forex"],
   ["markets", "stock"],
   ["modes", "classic"],
-  ["modes", "chat"],
   ["modes", "canvas"],
   ["account", "strategies"],
   ["account", "backtest"],
@@ -576,7 +574,7 @@ function StructurePlane() {
       <div className="absolute top-[370px] left-[460px] max-w-[400px]">
         <Kicker color={C.accent}>Principle</Kicker>
         <p className="mt-2 text-[20px] leading-snug font-light tracking-tight">
-          Every market funnels into one symbol page. Three modes, one workspace.
+          Every market funnels into one symbol page, with the agent beside the chart.
         </p>
       </div>
     </Sheet>
@@ -880,9 +878,9 @@ export const LAYERS: Layer[] = [
     title: "Information architecture",
     blurb: "Markets, modes, one symbol page.",
     challenge:
-      "Three markets, three ways to trade and an account area — an easy product to fragment into a dozen dead ends.",
+      "Three markets, several ways to analyse and an account area. An easy product to break into dead ends.",
     approach:
-      "Everything funnels into one canonical page per symbol, and the three modes are different views over the same data.",
+      "Everything funnels into one page per symbol, and the agent works on that same chart.",
     notes: [
       {
         label: "Entry",
@@ -896,7 +894,7 @@ export const LAYERS: Layer[] = [
       },
       {
         label: "Modes",
-        text: "Classic, Chat and Canvas share one data model.",
+        text: "Classic and Canvas share one symbol page and one chart.",
         at: [435, 163],
       },
     ],
@@ -932,25 +930,25 @@ export const LAYERS: Layer[] = [
   {
     id: "code",
     title: "Engineering",
-    blurb: "Design and code, one continuous process.",
+    blurb: "Design and code, in one process.",
     challenge:
       "Interaction detail is usually the first thing lost when a design is handed over to be built.",
     approach:
-      "The product was engineered in the same components it was designed in, so states, limits and motion made it to production intact.",
+      "I design in the same React components that ship, so states, limits and motion reach production exactly as intended.",
     notes: [
       {
-        label: "Stack",
-        text: "Next.js, React and TypeScript, with Lightweight Charts for the plot.",
+        label: "Components",
+        text: "Next.js, React and TypeScript. The design system lives in the code.",
         at: [112, 20],
       },
       {
-        label: "Live data",
-        text: "Prices streamed in real time through a relay on Google Cloud.",
+        label: "Motion",
+        text: "The agent's marks draw in stroke by stroke, timed and eased in code.",
         at: [300, 347],
       },
       {
-        label: "Platform",
-        text: "OpenAI behind the agent; Firebase and Stripe behind accounts and plans.",
+        label: "Prototypes",
+        text: "Ideas are tried in the working product, not just in mockups.",
         at: [330, 374],
       },
     ],

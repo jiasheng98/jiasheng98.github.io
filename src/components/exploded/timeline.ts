@@ -69,7 +69,7 @@ export const SHOWCASE = [
     zoom: 0.46,
     el: 60,
     kicker: "The agent",
-    text: "Ask in plain words — it reads the chart and draws its answer.",
+    text: "Ask in plain words. It reads the chart and draws its answer.",
   },
   { p: 0.3, x: 0, z: 0, zoom: 1, el: 56, kicker: "", text: "" },
 ] as const;
@@ -91,13 +91,12 @@ export function showcaseAt(p: number) {
 }
 
 /**
- * Scroll-snap stops, as progress values: the desk, the screen close-up, the exploded stack,
- * the middle of each layer's step, and back out at the desk. A fast flick settles on the nearest.
+ * Scroll-snap stops, as progress values: the desk, the screen close-ups,
+ * then straight into the middle of each layer's step, and back out at the desk.
  */
 export const SNAPS: number[] = [
   0,
   ...SHOWCASE.slice(0, -1).map((shot) => shot.p),
-  (TL.labels[1] + TL.steps[0]) / 2,
   ...Array.from(
     { length: N },
     (_, i) => TL.steps[0] + ((i + 0.5) * (TL.steps[1] - TL.steps[0])) / N,

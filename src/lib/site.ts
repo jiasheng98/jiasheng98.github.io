@@ -5,7 +5,8 @@ export const site = {
   // TODO: public contact email — the "Get in touch" button and footer link appear once set.
   email: "" as string,
   role: "Design & engineering",
-  description: "Product design and front-end studio.", // TODO: final positioning line
+  description:
+    "Jia Sheng Yeap designs digital products and builds them, from interface to production code.",
   // Shown in the footer; empty hrefs are hidden. TODO: add your profiles.
   links: [
     { label: "GPTChart.ai", href: "https://gptchart.ai" },

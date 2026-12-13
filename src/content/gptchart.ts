@@ -26,7 +26,7 @@ export const overview = {
   summary:
     "GPTChart.ai is a trading workspace for crypto, forex and stocks. You ask the agent about a chart, and it answers by drawing on it: support, structure, entry, stop and target.",
   meta: [
-    { k: "Role", v: "Product design, front-end" },
+    { k: "Role", v: "Design & engineering" },
     { k: "Timeline", v: "2025 to now" },
     { k: "Platform", v: "Web, in 5 languages" },
   ],
@@ -70,7 +70,7 @@ export const solution = {
       alt: "The agent has marked market structure on a 4H gold chart: highs, higher lows, a break of structure and a rising support line",
       w: 1309,
       h: 710,
-      caption: "Marks the structure",
+      caption: "Marks the structure, stroke by stroke",
     },
     {
       src: `${AGENT}/plan.webp`,
@@ -164,8 +164,6 @@ export const system = {
     { k: "Colour", v: "Green and red only for price" },
     { k: "Type", v: "Tabular numbers, so prices don't jump" },
     { k: "Grid", v: "8px spacing, 320px agent panel" },
-    { k: "Copy", v: "Five languages from one source" },
-    { k: "States", v: "Loading, offline and errors designed too" },
   ],
 } satisfies Section & Record<string, unknown>;
 

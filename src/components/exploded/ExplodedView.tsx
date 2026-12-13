@@ -39,6 +39,13 @@ export function ExplodedView() {
 
   const headlineOpacity = useTransform(progress, [...TL.intro], [1, 0]);
   const headlineY = useTransform(progress, [...TL.intro], [0, -60]);
+  // Closing line, once the camera has pulled back out to the desk.
+  const outroOpacity = useTransform(
+    progress,
+    [TL.retreat[1] - 0.025, TL.retreat[1] + 0.015],
+    [0, 1],
+  );
+  const outroY = useTransform(progress, [TL.retreat[1] - 0.025, TL.retreat[1] + 0.015], [24, 0]);
   const indexOpacity = useTransform(
     progress,
     [TL.labels[0], TL.labels[1], TL.reassemble[0], TL.reassemble[1]],
@@ -134,16 +141,17 @@ export function ExplodedView() {
             />
           </p>
           <h1 className="mx-auto mt-5 max-w-[20ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text text-[clamp(32px,4.4vw,64px)] leading-[1.04] font-semibold tracking-[-0.035em] text-transparent">
-            A calmer way to read the market.
+            Your AI chart analyst.
           </h1>
           <p className="mx-auto mt-5 max-w-[52ch] text-sm leading-relaxed text-neutral-400 md:text-base">
-            An AI trading workspace for crypto, forex and stocks, taken apart layer by layer.
+            An AI trading workspace for crypto, forex and stocks. I designed it and wrote most of
+            the code. Here it is, taken apart layer by layer.
           </p>
           <dl className="mx-auto mt-8 flex flex-wrap items-baseline justify-center gap-y-3 text-[13px] [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:text-sm">
             {(
               [
-                ["Role", "Product design, front-end"],
-                ["Scope", "Strategy to front-end"],
+                ["Role", "Design & engineering"],
+                ["Scope", "Research to production code"],
                 ["Timeline", "2025 to now"],
               ] as const
             ).map(([term, value], i) => (
@@ -158,13 +166,6 @@ export function ExplodedView() {
               </div>
             ))}
           </dl>
-          <a
-            href="#case-study"
-            className="pointer-events-auto mt-8 inline-flex items-center gap-1.5 text-[13px] text-neutral-400 underline decoration-white/20 underline-offset-4 transition hover:text-white hover:decoration-white/60"
-          >
-            Skip to the full story
-            <ArrowDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-          </a>
         </motion.div>
         <motion.div
           style={{ opacity: headlineOpacity }}
@@ -173,6 +174,31 @@ export function ExplodedView() {
         >
           Scroll
           <span className="h-10 w-px bg-linear-to-b from-neutral-500 to-transparent" />
+        </motion.div>
+
+        {/* Closing line, back at the desk: who made it, and where to read more. */}
+        <motion.div
+          style={{ opacity: outroOpacity }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[62vh] bg-linear-to-b from-[#05070C]/90 via-[#05070C]/70 to-transparent"
+          aria-hidden="true"
+        />
+        <motion.div
+          style={{ opacity: outroOpacity, y: outroY }}
+          className="pointer-events-none absolute inset-x-0 top-[12vh] px-6 text-center"
+        >
+          <p className="font-mono text-[10px] tracking-[0.25em] text-neutral-400 uppercase">
+            Design &amp; engineering
+          </p>
+          <p className="mx-auto mt-4 max-w-[22ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text text-[clamp(28px,3.6vw,52px)] leading-[1.06] font-semibold tracking-[-0.03em] text-transparent">
+            Every layer, by design.
+          </p>
+          <a
+            href="#case-study"
+            className="pointer-events-auto mt-7 inline-flex items-center gap-1.5 text-[13px] text-neutral-300 underline decoration-white/25 underline-offset-4 transition hover:text-white hover:decoration-white/60"
+          >
+            Read the case study
+            <ArrowDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+          </a>
         </motion.div>
 
         {/* Showcase captions, one per close-up of the live screen. */}
@@ -338,13 +364,16 @@ function ShowcaseCaption({
 
 /**
  * Stepped scrolling through the stops (SNAPS): inside the section, each wheel / trackpad
- * gesture, swipe or arrow key glides to the next stop. Built for trackpads, whose single swipe
- * fires a long stream of decaying "momentum" wheel events:
+ * gesture, swipe or arrow key glides to the next stop. Built so impatient scrolling can't
+ * fast-forward through the story:
  *  - a new gesture is recognised when the stream pauses, reverses, or accelerates again — the
- *    decaying tail of the last swipe is ignored, so one swipe moves exactly one stop;
- *  - a new gesture can start while a glide is still running: it retargets from where the glide
- *    was heading, so quick consecutive swipes move quickly and never feel blocked.
- * Past the last stop the page scrolls freely.
+ *    decaying momentum tail of a trackpad swipe is ignored, so one swipe moves one stop;
+ *  - while a glide runs, more input in the same direction is ignored for most of it, and near
+ *    the end at most one extra step is queued — so a burst of scrolling moves one stop at a
+ *    time, never several;
+ *  - reversing direction retargets at once, so going back never feels blocked;
+ *  - glides are short and ease out, so each stop lands quickly.
+ * Past the first or last stop the page scrolls freely.
  */
 function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
@@ -353,6 +382,11 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
 
     let frame = 0;
     let target: number | null = null; // stop index the current glide is heading to
+    let glideDir = 0;
+    let glideStart = 0;
+    let glideDuration = 0;
+    let glideEnd = 0; // when the last glide settled
+    let queued = 0; // one step (direction) to run when the current glide lands
     let lastWheel = 0;
     let lastAbs = 0;
     let lastDir = 0;
@@ -384,33 +418,53 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
       });
       return best;
     };
-    const glide = (index: number) => {
+    const glide = (index: number, dir: number) => {
       cancelAnimationFrame(frame);
       target = index;
+      glideDir = dir;
       const to = stops()[index];
       const from = window.scrollY;
       const start = performance.now();
       // Pace by how much of the story the move covers: a step between neighbouring stops is
-      // quick; the long move from the agent close-up into the teardown (tilt, glass, parts,
-      // separation) gets a slow, cinematic glide.
+      // brisk; the long move from the agent close-up into the teardown gets a little more time.
       const dist = section.offsetHeight - window.innerHeight;
       const covered = Math.abs(to - from) / Math.max(1, dist); // fraction of the timeline
       const long = covered > 0.15;
-      const duration = long ? Math.min(4200, 1400 + covered * 7500) : 900 + covered * 4000;
+      const duration = long ? Math.min(2200, 1100 + covered * 3000) : 520 + covered * 1500;
+      glideStart = start;
+      glideDuration = duration;
       const tick = (now: number) => {
         const t = Math.min(1, (now - start) / duration);
         const e = long
           ? t < 0.5
             ? 4 * t * t * t
             : 1 - (-2 * t + 2) ** 3 / 2 // ease-in-out: eases into the teardown and out of it
-          : 1 - (1 - t) ** 4; // ease-out: responds at once, settles gently
+          : 1 - (1 - t) ** 3; // ease-out: responds at once, lands quickly
         window.scrollTo(0, from + (to - from) * e);
-        if (t < 1) frame = requestAnimationFrame(tick);
-        else target = null;
+        if (t < 1) {
+          frame = requestAnimationFrame(tick);
+          return;
+        }
+        target = null;
+        glideDir = 0;
+        glideEnd = now;
+        if (queued) {
+          const q = queued;
+          queued = 0;
+          if (engaged(q)) step(q);
+        }
       };
       frame = requestAnimationFrame(tick);
     };
     const step = (dir: number) => {
+      const now = performance.now();
+      if (target !== null && dir === glideDir) {
+        // Same direction mid-glide: ignore early input, queue one step late in the glide.
+        const progress = (now - glideStart) / glideDuration;
+        if (progress >= 0.6) queued = dir;
+        return;
+      }
+      queued = 0;
       const s = stops();
       const y = window.scrollY;
       let from = target;
@@ -425,8 +479,8 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
               : s.filter((v) => v <= y).length;
       }
       const next = Math.max(0, Math.min(s.length - 1, from + dir));
-      if (next !== target || target === null) glide(next);
-      lastStep = performance.now();
+      if (next !== target || target === null) glide(next, dir);
+      lastStep = now;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -451,6 +505,8 @@ function useStepScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolea
         peak = 0;
       }
       peak = Math.max(peak, abs);
+      // Just landed: a lingering momentum tail shouldn't count as a fresh swipe.
+      if (newGesture && target === null && now - glideEnd < 140) pending = false;
       if (pending) {
         travel += abs;
         if (travel >= 6) {

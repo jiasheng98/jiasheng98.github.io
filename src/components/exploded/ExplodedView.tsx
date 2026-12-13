@@ -100,10 +100,10 @@ export function ExplodedView() {
     <section
       ref={sectionRef}
       aria-label="GPTChart.ai, taken apart layer by layer"
-      style={{ height: reduceMotion ? "100vh" : `${N * 200}vh` }}
+      style={{ height: reduceMotion ? "100svh" : `${N * 200}vh` }}
       className="relative"
     >
-      <div className="sticky top-0 h-screen overflow-clip bg-[#0A0908]">
+      <div className="sticky top-0 h-svh overflow-clip bg-[#0A0908]">
         <div className="absolute inset-0">
           <Scene
             progress={progress}

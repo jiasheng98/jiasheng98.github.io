@@ -44,6 +44,8 @@ const TABLE_Y = -BODY_T - 0.002; // desk surface, just under the tablet
 const DESK_EL = 38;
 const DESK_AZ = -6;
 const DESK_LOOK = { x: -3, y: 7.6, z: -3.6 };
+const DESK_LOOK_NARROW = { x: -0.6, y: 11, z: -3.2 };
+const DESK_R_NARROW = 2;
 
 // `?v=<content hash>` (written by `npm run render:layers`) busts browser caches on every re-render.
 const v = (id: string) => (versions as Record<string, string>)[id] ?? "0";
@@ -209,19 +211,26 @@ function Rig({
 
     // Wide shot of the desk → push in over the screen → 3/4 view, backing off as the stack grows;
     // slow orbit while stepping through.
-    const deskR = fit * (wide ? 3.2 : 2.9);
+    // Portrait: closer in, aimed so the tablet sits in the lower part of the screen, below the
+    // hero copy and the closing statement.
+    const narrow = aspect < 1;
+    const look = narrow ? DESK_LOOK_NARROW : DESK_LOOK;
+    const deskR = fit * (wide ? 3.2 : narrow ? DESK_R_NARROW : 2.9);
     // Showcase: dwell on the live screen — whole, then the chart, then the agent panel.
-    const shot = showcaseAt(p);
+    const shot = showcaseAt(p, aspect < 1);
     let el = lerp(lerp(DESK_EL, shot.el, approach), 30, tilt);
     let az = lerp(lerp(DESK_AZ, -16, approach), 34, tilt) + steps * 18;
     let r = lerp(lerp(deskR, fit * 1.15 * shot.zoom, approach), fit * 1.4, tilt) * lerp(1, 1.5, e);
-    let ty = midY(e) + lerp(DESK_LOOK.y, 0, approach);
+    let ty = midY(e) + lerp(look.y, 0, approach);
 
     if (active !== -1) {
       // Fly in to the focused sheet, keeping all of it in frame.
-      r = fit * (active === 0 ? 1.75 : 1.45) * (wide ? 1 : 0.72);
+      r = fit * (active === 0 ? 1.75 : 1.45) * (wide ? 1 : aspect < 1 ? 0.84 : 0.72);
       el = 34;
       ty = sheetY(active, 1) + (active === 0 ? 0.6 : 0);
+      // Portrait: aim below the sheet so it sits in the upper part of the screen, clear of the
+      // caption along the bottom.
+      if (aspect < 1) ty -= r * tan * 0.45;
     }
     if (back > 0) {
       // Settle into a closing beauty shot as the tablet reassembles.
@@ -234,13 +243,13 @@ function Rig({
       el = lerp(el, DESK_EL, retreat);
       az = lerp(az, DESK_AZ + 4, retreat);
       r = lerp(r, deskR, retreat);
-      ty = lerp(ty, DESK_LOOK.y, retreat);
+      ty = lerp(ty, look.y, retreat);
     }
     // Slide the view so the stack sits left of centre, leaving room for the index on the right.
     const deskWeight = 1 - approach + retreat; // 1 in the desk shots, 0 in between
     const shift = wide ? 2.2 * tilt * (1 - back) : 0;
-    const tx = DESK_LOOK.x * deskWeight + shot.x * (1 - tilt);
-    const tz = DESK_LOOK.z * deskWeight + shot.z * (1 - tilt);
+    const tx = look.x * deskWeight + shot.x * (1 - tilt);
+    const tz = look.z * deskWeight + shot.z * (1 - tilt);
 
     const s = state.current;
     const k = 3.2;

@@ -49,6 +49,7 @@ export const SHOWCASE = [
     x: 0,
     z: 0,
     zoom: 1,
+    narrow: { x: 0, zoom: 1 },
     el: 56,
     kicker: "The workspace",
     text: "A live market, read at a glance.",
@@ -58,6 +59,7 @@ export const SHOWCASE = [
     x: -1.16,
     z: 0.62,
     zoom: 0.52,
+    narrow: { x: -0.7, zoom: 0.78 }, // portrait: back off so the whole chart fits the width
     el: 60,
     kicker: "The chart",
     text: "Candles tick in real time, every tool one tap away.",
@@ -67,16 +69,20 @@ export const SHOWCASE = [
     x: 3.73,
     z: 0.18,
     zoom: 0.46,
+    narrow: { x: 3.73, zoom: 0.5 },
     el: 60,
     kicker: "The agent",
     text: "Ask in plain words. It reads the chart and draws its answer.",
   },
-  { p: 0.3, x: 0, z: 0, zoom: 1, el: 56, kicker: "", text: "" },
+  { p: 0.3, x: 0, z: 0, zoom: 1, narrow: { x: 0, zoom: 1 }, el: 56, kicker: "", text: "" },
 ] as const;
 
-/** Camera focus for the showcase at progress p, eased between the shots above. */
-export function showcaseAt(p: number) {
-  const shots = SHOWCASE;
+/**
+ * Camera focus for the showcase at progress p, eased between the shots above. `narrow` uses the
+ * portrait framing, where the camera fits the screen's width and needs to stand further back.
+ */
+export function showcaseAt(p: number, narrow = false) {
+  const shots = SHOWCASE.map((s) => (narrow ? { ...s, ...s.narrow } : s));
   if (p <= shots[0].p) return shots[0];
   for (let i = 0; i < shots.length - 1; i++) {
     const a = shots[i];

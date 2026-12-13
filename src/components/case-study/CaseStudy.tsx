@@ -31,7 +31,7 @@ export function CaseStudy() {
       className="relative scroll-mt-16 border-t border-white/10 bg-[#0A0908] px-6 md:px-12"
     >
       {/* Overview ----------------------------------------------------------------------- */}
-      <header className="mx-auto max-w-[1180px] pt-24 pb-16 md:pt-32">
+      <header className="mx-auto max-w-[1180px] pt-16 pb-12 md:pt-32 md:pb-16">
         <Label>Case study</Label>
         <h2
           id="case-study-title"
@@ -60,7 +60,7 @@ export function CaseStudy() {
       </header>
 
       {/* Sections ----------------------------------------------------------------------- */}
-      <div className="pb-32">
+      <div className="pb-20 md:pb-32">
         <CaseStudyNav items={SECTIONS.map((s) => ({ id: s.id, label: s.label }))} />
 
         <div className="mx-auto max-w-[1180px] divide-y divide-white/10">
@@ -122,7 +122,7 @@ export function CaseStudy() {
                 </li>
               ))}
             </ol>
-            <p className="mt-14 mb-4 font-mono text-[11px] tracking-[0.22em] text-neutral-400 uppercase">
+            <p className="mt-10 mb-4 font-mono text-[11px] tracking-[0.22em] text-neutral-400 uppercase md:mt-14">
               Decision 03 · Before and after
             </p>
             <div className="grid gap-4 md:grid-cols-2">
@@ -225,7 +225,7 @@ function Block({ s, wide, children }: { s: Section; wide?: boolean; children: Re
     <section
       id={s.id}
       aria-labelledby={`${s.id}-title`}
-      className={`scroll-mt-36 py-20 lg:py-24 ${
+      className={`scroll-mt-36 py-14 md:py-20 lg:py-24 ${
         wide ? "" : "grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16"
       }`}
     >

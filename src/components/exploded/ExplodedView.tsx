@@ -137,15 +137,14 @@ export function ExplodedView() {
             A calmer way to read the market.
           </h1>
           <p className="mx-auto mt-5 max-w-[52ch] text-sm leading-relaxed text-neutral-400 md:text-base">
-            An AI trading workspace for crypto, forex and stocks — taken from first research to a
-            shipped product, one layer at a time.
+            An AI trading workspace for crypto, forex and stocks, taken apart layer by layer.
           </p>
           <dl className="mx-auto mt-8 flex flex-wrap items-baseline justify-center gap-y-3 text-[13px] [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:text-sm">
             {(
               [
-                ["Role", "Founder & product designer"],
+                ["Role", "Product design, front-end"],
                 ["Scope", "Strategy to front-end"],
-                ["Timeline", "2025 — present"],
+                ["Timeline", "2025 to now"],
               ] as const
             ).map(([term, value], i) => (
               <div

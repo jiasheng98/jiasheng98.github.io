@@ -11,9 +11,10 @@ import {
 } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { LAYERS } from "./layers";
+import { Loader } from "./Loader";
 import { activeAt, N, SHOWCASE, SNAPS, TL } from "./timeline";
 
 // WebGL only exists in the browser; the room fades in once the scene has loaded.
@@ -96,6 +97,16 @@ export function ExplodedView() {
   }, [active, ordered]);
   const layer = active === -1 ? null : LAYERS[active];
 
+  // Loading screen: real progress from the scene's loaders; revealed once the scene has drawn.
+  // A safety net lifts it anyway if WebGL fails or an asset hangs.
+  const [loadPercent, setLoadPercent] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const onReady = useCallback(() => setLoaded(true), []);
+  useEffect(() => {
+    const id = window.setTimeout(() => setLoaded(true), 15000);
+    return () => window.clearTimeout(id);
+  }, []);
+
   return (
     <section
       ref={sectionRef}
@@ -103,6 +114,7 @@ export function ExplodedView() {
       style={{ height: reduceMotion ? "100svh" : `${N * 200}vh` }}
       className="relative"
     >
+      <Loader progress={loadPercent} done={loaded} />
       <div className="sticky top-0 h-svh overflow-clip bg-[#0A0908]">
         <div className="absolute inset-0">
           <Scene
@@ -111,6 +123,8 @@ export function ExplodedView() {
             showLabels={!compact}
             pointer={pointer}
             running={running}
+            onProgress={setLoadPercent}
+            onReady={onReady}
           />
         </div>
 

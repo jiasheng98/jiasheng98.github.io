@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Line, RoundedBox, useGLTF, useTexture } from "@react-three/drei";
+import { Environment, Line, RoundedBox, useGLTF, useProgress, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
@@ -11,7 +11,7 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import type { MotionValue } from "motion/react";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
@@ -133,9 +133,21 @@ type SceneProps = {
   showLabels: boolean;
   pointer: Pointer;
   running: boolean;
+  /** Loading progress, 0–100, as assets arrive. */
+  onProgress?: (percent: number) => void;
+  /** Everything is loaded, compiled and drawn: safe to reveal. */
+  onReady?: () => void;
 };
 
-export default function Scene({ progress, active, showLabels, pointer, running }: SceneProps) {
+export default function Scene({
+  progress,
+  active,
+  showLabels,
+  pointer,
+  running,
+  onProgress,
+  onReady,
+}: SceneProps) {
   return (
     <Canvas
       dpr={[1, 2]}
@@ -149,11 +161,13 @@ export default function Scene({ progress, active, showLabels, pointer, running }
       <color attach="background" args={["#0A0908"]} />
       <Environment files={HDRI_URL} environmentIntensity={0.12} />
       <hemisphereLight args={["#DCDDE0", "#0A0A0A", 0.08]} />
+      <LoadReporter onProgress={onProgress} />
       <Suspense fallback={null}>
         <Rig progress={progress} active={active} wide={showLabels} />
         <Room progress={progress} />
         <Device progress={progress} />
         <Display progress={progress} active={active} pointer={pointer} />
+        <Ready onReady={onReady} />
       </Suspense>
       <EffectComposer multisampling={4}>
         <N8AO aoRadius={1.6} distanceFalloff={1.2} intensity={2.4} halfRes />
@@ -165,6 +179,33 @@ export default function Scene({ progress, active, showLabels, pointer, running }
       </EffectComposer>
     </Canvas>
   );
+}
+
+/* Loading -------------------------------------------------------------------------------- */
+
+/** Reports the asset loaders' progress (textures, models, the HDRI) as it changes. */
+function LoadReporter({ onProgress }: { onProgress?: (percent: number) => void }) {
+  const percent = useProgress((s) => s.progress);
+  useEffect(() => onProgress?.(percent), [percent, onProgress]);
+  return null;
+}
+
+/**
+ * Mounts once everything in the Suspense boundary has loaded. Waits for any stragglers and lets
+ * a few frames draw (shaders compile on the first), so the reveal doesn't stutter.
+ */
+function Ready({ onReady }: { onReady?: () => void }) {
+  const loading = useProgress((s) => s.active);
+  useEffect(() => {
+    if (loading || !onReady) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => onReady());
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, onReady]);
+  return null;
 }
 
 /* Camera --------------------------------------------------------------------------------- */

@@ -3,7 +3,7 @@
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // WebGL only exists in the browser.
 const Scene = dynamic(() => import("@/components/exploded/Scene"), { ssr: false });
@@ -20,6 +20,8 @@ export function SceneTile({
   hovered,
   poster,
   alt,
+  onProgress,
+  onReady,
 }: {
   /** Scene progress for the resting view, and for the hovered close-up. */
   rest: number;
@@ -27,6 +29,8 @@ export function SceneTile({
   hovered: boolean;
   poster: string;
   alt: string;
+  onProgress?: (percent: number) => void;
+  onReady?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const progress = useMotionValue(rest);
@@ -34,6 +38,10 @@ export function SceneTile({
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
+  const handleReady = useCallback(() => {
+    setReady(true);
+    onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -72,7 +80,8 @@ export function SceneTile({
           showLabels
           pointer={pointer}
           running={onScreen}
-          onReady={() => setReady(true)}
+          onProgress={onProgress}
+          onReady={handleReady}
         />
       </div>
     </div>

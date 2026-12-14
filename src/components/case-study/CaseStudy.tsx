@@ -35,7 +35,7 @@ export function CaseStudy() {
         <Label>Case study</Label>
         <h2
           id="case-study-title"
-          className="mt-4 max-w-[22ch] text-[clamp(32px,4vw,56px)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-white"
+          className="mt-4 max-w-[22ch] font-[family-name:var(--font-faculty)] text-[clamp(32px,4vw,56px)] leading-[1.05] font-normal tracking-[-0.035em] text-balance text-white"
         >
           {overview.title}
         </h2>
@@ -110,7 +110,7 @@ export function CaseStudy() {
                   <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h4 className="mt-3 text-xl leading-snug font-semibold tracking-tight text-balance text-white">
+                  <h4 className="mt-3 font-[family-name:var(--font-faculty)] text-xl leading-snug font-normal tracking-tight text-balance text-white">
                     {d.title}
                   </h4>
                   <p className="mt-2 text-[13px] text-neutral-400">
@@ -213,7 +213,7 @@ function Block({ s, wide, children }: { s: Section; wide?: boolean; children: Re
         </span>
       </p>
       <p
-        className={`mt-4 leading-[1.22] font-semibold tracking-[-0.02em] text-balance text-white ${
+        className={`mt-4 font-[family-name:var(--font-faculty)] leading-[1.22] font-normal tracking-[-0.02em] text-balance text-white ${
           wide ? "max-w-[30ch] text-[clamp(24px,2.6vw,34px)]" : "text-[clamp(22px,2.2vw,28px)]"
         }`}
       >

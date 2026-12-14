@@ -72,7 +72,9 @@ export function Loader({ progress, done }: { progress: number; done: boolean }) 
         }`}
       >
         <div className="flex items-baseline justify-between text-[13px]">
-          <span className="font-medium tracking-tight text-white">Jia Sheng Yeap</span>
+          <span className="font-[family-name:var(--font-faculty)] text-[15px] text-white">
+            Jia Sheng Yeap
+          </span>
           <span
             ref={label}
             className="font-mono text-[11px] tracking-[0.15em] text-neutral-400 tabular-nums"

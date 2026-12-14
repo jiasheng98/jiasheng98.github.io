@@ -32,9 +32,11 @@ export function SiteHeader({ external }: { external?: { label: string; href: str
             height={32}
             className="h-8 w-8 rounded-full ring-1 ring-white/15"
           />
-          <span className="font-medium tracking-tight text-white">{site.name}</span>
+          <span className="font-[family-name:var(--font-faculty)] text-[15px] tracking-tight text-white">
+            {site.name}
+          </span>
           <span aria-hidden="true" className="hidden h-3 w-px bg-white/20 sm:block" />
-          <span className="hidden text-neutral-400 transition group-hover:text-neutral-200 sm:block">
+          <span className="hidden font-[family-name:var(--font-faculty)] text-[15px] text-neutral-400 transition group-hover:text-neutral-200 sm:block">
             {site.role}
           </span>
         </Link>

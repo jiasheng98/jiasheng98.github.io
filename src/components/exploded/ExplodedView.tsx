@@ -154,7 +154,7 @@ export function ExplodedView() {
               className="h-px w-10 bg-linear-to-l from-transparent to-white/30"
             />
           </p>
-          <h1 className="mx-auto mt-5 max-w-[20ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text text-[clamp(32px,4.4vw,64px)] leading-[1.04] font-semibold tracking-[-0.035em] text-transparent">
+          <h1 className="mx-auto mt-5 max-w-[20ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text pb-[0.14em] font-[family-name:var(--font-faculty)] text-[clamp(32px,4.4vw,64px)] leading-[1.04] font-normal tracking-[-0.035em] text-transparent">
             Your AI chart analyst.
           </h1>
           <p className="mx-auto mt-5 max-w-[52ch] text-sm leading-relaxed text-neutral-400 md:text-base">
@@ -203,7 +203,7 @@ export function ExplodedView() {
           <p className="font-mono text-[10px] tracking-[0.25em] text-neutral-400 uppercase">
             Design &amp; engineering
           </p>
-          <p className="mx-auto mt-4 max-w-[22ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text text-[clamp(28px,3.6vw,52px)] leading-[1.06] font-semibold tracking-[-0.03em] text-transparent">
+          <p className="mx-auto mt-4 max-w-[22ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text pb-[0.14em] font-[family-name:var(--font-faculty)] text-[clamp(28px,3.6vw,52px)] leading-[1.06] font-normal tracking-[-0.03em] text-transparent">
             Every layer, by design.
           </p>
           <a
@@ -249,7 +249,7 @@ export function ExplodedView() {
               <p className="font-mono text-[11px] tracking-[0.25em] text-neutral-500 uppercase">
                 {String(active + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
               </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white md:text-5xl">
+              <h2 className="mt-3 font-[family-name:var(--font-faculty)] text-3xl font-normal tracking-tight text-white md:text-5xl">
                 {layer.title}
               </h2>
               <p className="mt-2 text-base text-neutral-300 md:text-lg">{layer.blurb}</p>
@@ -374,7 +374,7 @@ function ShowcaseCaption({
             {kicker}
           </p>
         )}
-        <p className="text-2xl leading-snug font-medium tracking-tight text-white md:text-3xl">
+        <p className="font-[family-name:var(--font-faculty)] text-2xl leading-snug font-normal tracking-tight text-white md:text-3xl">
           {children}
         </p>
       </motion.div>

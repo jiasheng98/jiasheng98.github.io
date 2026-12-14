@@ -10,7 +10,7 @@ export function SiteFooter() {
       <div className="px-6 pt-16 pb-10 md:px-12">
         <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <p className="max-w-[17ch] bg-linear-to-b from-neutral-200 to-neutral-400 bg-clip-text text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-balance text-transparent md:text-[34px]">
+            <p className="max-w-[17ch] bg-linear-to-b from-neutral-200 to-neutral-400 bg-clip-text pb-[0.14em] font-[family-name:var(--font-faculty)] text-2xl leading-[1.15] font-normal tracking-[-0.025em] text-balance text-transparent md:text-[34px]">
               Products designed and built with care.
             </p>
             {site.email && (

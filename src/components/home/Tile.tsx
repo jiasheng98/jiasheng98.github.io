@@ -8,8 +8,19 @@ import type { Project } from "@/content/projects";
 
 import { SceneTile } from "./SceneTile";
 
-/** One project: a square that links to its case study, with a quiet caption underneath. */
-export function Tile({ project, index }: { project: Project; index: number }) {
+/** One project: a square that links to its case study, titled in the corner. */
+export function Tile({
+  project,
+  index,
+  onProgress,
+  onReady,
+}: {
+  project: Project;
+  index: number;
+  /** Load progress and readiness of the tile's live scene, for the page's loading screen. */
+  onProgress?: (percent: number) => void;
+  onReady?: () => void;
+}) {
   const [hovered, setHovered] = useState(false);
   return (
     <Link
@@ -19,9 +30,9 @@ export function Tile({ project, index }: { project: Project; index: number }) {
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className="block rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-8 focus-visible:ring-offset-[#0A0908]"
+      className="block outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset"
     >
-      <div className="relative aspect-square overflow-hidden rounded-[14px] bg-[#121110]">
+      <div className="relative aspect-square overflow-hidden bg-[#0A0908]">
         {project.scene ? (
           <SceneTile
             rest={project.scene.rest}
@@ -29,31 +40,27 @@ export function Tile({ project, index }: { project: Project; index: number }) {
             hovered={hovered}
             poster={project.image.src}
             alt={project.image.alt}
+            onProgress={onProgress}
+            onReady={onReady}
           />
         ) : (
           <Image
             src={project.image.src}
             alt={project.image.alt}
             fill
-            sizes="(min-width: 768px) 600px, 100vw"
+            sizes="(min-width: 768px) 34vw, 100vw"
             preload={index === 0}
             className="object-cover"
           />
         )}
-        {/* Hairline edge over the image. */}
-        <span
+        {/* Soft shade at the foot of the frame, so the title reads over the scene. */}
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/10 ring-inset"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/60 to-transparent"
         />
-      </div>
-      <div className="mt-4 flex items-baseline justify-between gap-4 text-[14px]">
-        <p className="min-w-0 truncate">
-          <span className="font-medium text-white">{project.title}</span>
-          <span className="ml-2 text-neutral-500">{project.tagline}</span>
-        </p>
-        <span className="shrink-0 font-mono text-[11px] tracking-[0.18em] text-neutral-500 tabular-nums">
-          {String(index + 1).padStart(2, "0")} · {project.year}
-        </span>
+        <h2 className="pointer-events-none absolute bottom-6 left-6 font-[family-name:var(--font-faculty)] text-[clamp(28px,2.6vw,44px)] leading-none tracking-[-0.02em] text-white md:bottom-8 md:left-8">
+          {project.title}
+        </h2>
       </div>
     </Link>
   );

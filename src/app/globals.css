@@ -1,16 +1,10 @@
 @import "tailwindcss";
 
-/* Design tokens — placeholder values until the visual direction is locked in. */
+/* The site is dark only: warm near-black, soft off-white. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #0a0908;
+  --foreground: #f4f4f0;
+  color-scheme: dark;
 }
 
 @theme inline {

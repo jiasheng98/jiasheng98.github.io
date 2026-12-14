@@ -3,14 +3,16 @@
 import { motion, useScroll, useSpring } from "motion/react";
 
 import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
 import { site } from "@/lib/site";
 
 /**
  * Global header: floats over the scene on a soft fade instead of a bar, with a hairline that
- * fills as you scroll through the page.
+ * fills as you scroll through the page. The name always leads home; `external` adds a link out to
+ * the live product on a project page.
  */
-export function SiteHeader() {
+export function SiteHeader({ external }: { external?: { label: string; href: string } } = {}) {
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
@@ -21,7 +23,7 @@ export function SiteHeader() {
         className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-[#060709]/80 to-transparent"
       />
       <div className="relative flex h-16 items-center justify-between px-6 text-[13px] md:px-12">
-        <a href="#top" className="group flex items-center gap-3">
+        <Link href="/" className="group flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized asset */}
           <img
             src="/logo.webp"
@@ -35,21 +37,23 @@ export function SiteHeader() {
           <span className="hidden text-neutral-400 transition group-hover:text-neutral-200 sm:block">
             {site.role}
           </span>
-        </a>
+        </Link>
         <nav className="flex items-center gap-2">
-          <a
-            href="https://gptchart.ai"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white"
-          >
-            GPTChart.ai
-            <ArrowUpRight
-              aria-hidden="true"
-              className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
-              strokeWidth={1.75}
-            />
-          </a>
+          {external && (
+            <a
+              href={external.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white"
+            >
+              {external.label}
+              <ArrowUpRight
+                aria-hidden="true"
+                className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
+                strokeWidth={1.75}
+              />
+            </a>
+          )}
           {site.email && (
             <a
               href={`mailto:${site.email}`}

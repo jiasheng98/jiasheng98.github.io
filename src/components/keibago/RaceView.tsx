@@ -11,10 +11,17 @@ import {
 } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Loader } from "@/components/exploded/Loader";
-import { glideTo, useCompact, useInView, useStepScroll } from "@/components/scroll-scene/hooks";
+import {
+  glideTo,
+  useCompact,
+  useContextLost,
+  useInView,
+  useStepScroll,
+} from "@/components/scroll-scene/hooks";
 
 import { PANELS } from "./panels";
 import { SNAPS, STEPS, STOPS, stopAt } from "./story";
@@ -63,6 +70,14 @@ export function RaceView() {
   const [loadPercent, setLoadPercent] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const onReady = useCallback(() => setLoaded(true), []);
+  // If the device takes the graphics context away, the scene goes and the still picture under
+  // it stays; the story and its panels carry on over that.
+  const [lost, setLost] = useState(false);
+  const onLost = useCallback(() => {
+    setLost(true);
+    setLoaded(true);
+  }, []);
+  useContextLost(sectionRef, onLost);
   useEffect(() => {
     const id = window.setTimeout(() => setLoaded(true), 15000);
     return () => window.clearTimeout(id);
@@ -82,14 +97,17 @@ export function RaceView() {
     >
       <Loader progress={loadPercent} done={loaded} />
       <div className="sticky top-0 h-svh overflow-clip bg-[#05070B]">
-        <div className="absolute inset-0">
-          <RaceScene
-            progress={progress}
-            running={running}
-            onProgress={setLoadPercent}
-            onReady={onReady}
-          />
-        </div>
+        <Image src="/work/keibago/tile.webp" alt="" fill sizes="100vw" className="object-cover" />
+        {!lost && (
+          <div className="absolute inset-0">
+            <RaceScene
+              progress={progress}
+              running={running}
+              onProgress={setLoadPercent}
+              onReady={onReady}
+            />
+          </div>
+        )}
 
         {/* A soft dark fade at the top, so the headline reads over the stand and sky. */}
         <motion.div

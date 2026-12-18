@@ -11,9 +11,16 @@ import {
 } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { glideTo, useCompact, useInView, useStepScroll } from "@/components/scroll-scene/hooks";
+import {
+  glideTo,
+  useCompact,
+  useContextLost,
+  useInView,
+  useStepScroll,
+} from "@/components/scroll-scene/hooks";
 
 import { LAYERS } from "./layers";
 import { Loader } from "./Loader";
@@ -104,6 +111,14 @@ export function ExplodedView() {
   const [loadPercent, setLoadPercent] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const onReady = useCallback(() => setLoaded(true), []);
+  // If the device takes the graphics context away, the scene goes and the still picture under
+  // it stays.
+  const [lost, setLost] = useState(false);
+  const onLost = useCallback(() => {
+    setLost(true);
+    setLoaded(true);
+  }, []);
+  useContextLost(sectionRef, onLost);
   useEffect(() => {
     const id = window.setTimeout(() => setLoaded(true), 15000);
     return () => window.clearTimeout(id);
@@ -118,17 +133,20 @@ export function ExplodedView() {
     >
       <Loader progress={loadPercent} done={loaded} />
       <div className="sticky top-0 h-svh overflow-clip bg-[#0A0908]">
-        <div className="absolute inset-0">
-          <Scene
-            progress={progress}
-            active={active}
-            showLabels={!compact}
-            pointer={pointer}
-            running={running}
-            onProgress={setLoadPercent}
-            onReady={onReady}
-          />
-        </div>
+        <Image src="/work/gptchart/tile.webp" alt="" fill sizes="100vw" className="object-cover" />
+        {!lost && (
+          <div className="absolute inset-0">
+            <Scene
+              progress={progress}
+              active={active}
+              showLabels={!compact}
+              pointer={pointer}
+              running={running}
+              onProgress={setLoadPercent}
+              onReady={onReady}
+            />
+          </div>
+        )}
 
         {/* A soft dark fade at the top, so the headline reads over the city. */}
         <motion.div

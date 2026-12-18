@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useContextLost } from "@/components/scroll-scene/hooks";
+
 // WebGL only exists in the browser.
 const DeskScene = dynamic(() => import("@/components/exploded/Scene"), { ssr: false });
 const RaceScene = dynamic(() => import("@/components/keibago/RaceScene"), { ssr: false });
@@ -15,6 +17,10 @@ const RaceScene = dynamic(() => import("@/components/keibago/RaceScene"), { ssr:
  * the tile is hovered, moves to another (the desk pushes in to the tablet; the race eases in closer
  * on the field). The poster shows until the scene has drawn, then the scene fades
  * in over it.
+ *
+ * On a phone the tile stays a still picture: several live scenes on one page are more graphics
+ * memory than a phone will give, and the browser blanks them all. The same happens anywhere the
+ * graphics context is lost.
  */
 export function SceneTile({
   kind,
@@ -46,6 +52,23 @@ export function SceneTile({
     setReady(true);
     onReady?.();
   }, [onReady]);
+
+  // Whether to run the scene at all: decided once the device is known, so a phone never starts it.
+  const [mode, setMode] = useState<"live" | "still" | null>(null);
+  const goStill = useCallback(() => {
+    setMode("still");
+    setReady(false);
+    // The poster is the finished tile: let the page's loading screen go.
+    onProgress?.(100);
+    onReady?.();
+  }, [onProgress, onReady]);
+  useEffect(() => {
+    const phone = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the device is only known here
+    if (phone) goStill();
+    else setMode("live");
+  }, [goStill]);
+  useContextLost(box, goStill);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -79,7 +102,7 @@ export function SceneTile({
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out ${ready ? "opacity-100" : "opacity-0"}`}
       >
-        {kind === "race" ? (
+        {mode !== "live" ? null : kind === "race" ? (
           <RaceScene
             progress={progress}
             running={onScreen}

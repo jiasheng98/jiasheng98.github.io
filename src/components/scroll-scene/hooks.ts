@@ -257,3 +257,18 @@ export function useInView(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
   return inView;
 }
+
+/**
+ * Calls `onLost` when a WebGL canvas inside `ref` loses its graphics context: how a phone says a
+ * scene asked for more memory than it has. The browser then paints the canvas blank, so the
+ * caller should take the scene away and show a still picture instead.
+ */
+export function useContextLost(ref: React.RefObject<HTMLElement | null>, onLost: () => void) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // The event does not bubble, but it can be caught on the way down.
+    el.addEventListener("webglcontextlost", onLost, true);
+    return () => el.removeEventListener("webglcontextlost", onLost, true);
+  }, [ref, onLost]);
+}

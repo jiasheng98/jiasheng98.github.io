@@ -1,22 +1,19 @@
-import Image from "next/image";
-import type { ReactNode } from "react";
-
 import {
   decisions,
   evolution,
   overview,
   problem,
   type Section,
-  type Shot,
   solution,
   system,
   takeaways,
 } from "@/content/gptchart";
 
 import { CaseStudyNav } from "./CaseStudyNav";
+import { Block, Caption, Frame, Label, sectionNumber } from "./parts";
 
 const SECTIONS: Section[] = [problem, solution, decisions, system, evolution, takeaways];
-const num = (s: Section) => String(SECTIONS.indexOf(s) + 1).padStart(2, "0");
+const num = (s: Section) => sectionNumber(SECTIONS, s);
 
 /**
  * The written half of the case study: overview, then problem → solution → decisions → design →
@@ -64,7 +61,7 @@ export function CaseStudy() {
         <CaseStudyNav items={SECTIONS.map((s) => ({ id: s.id, label: s.label }))} />
 
         <div className="mx-auto max-w-[1180px] divide-y divide-white/10">
-          <Block s={problem}>
+          <Block s={problem} n={num(problem)}>
             <p className="max-w-[60ch] text-base leading-relaxed text-neutral-400">
               {problem.body}
             </p>
@@ -78,7 +75,7 @@ export function CaseStudy() {
             </dl>
           </Block>
 
-          <Block s={solution} wide>
+          <Block s={solution} n={num(solution)} wide>
             <ol className="grid gap-x-4 gap-y-8 md:grid-cols-2">
               {solution.steps.map((step, i) => (
                 <li key={step.src}>
@@ -99,7 +96,7 @@ export function CaseStudy() {
             </ol>
           </Block>
 
-          <Block s={decisions} wide>
+          <Block s={decisions} n={num(decisions)} wide>
             <ol className="grid gap-4 md:grid-cols-3">
               {decisions.items.map((d, i) => (
                 // Subgrid keeps title, "instead of" and reason aligned across the three cards.
@@ -140,7 +137,7 @@ export function CaseStudy() {
             </div>
           </Block>
 
-          <Block s={system} wide>
+          <Block s={system} n={num(system)} wide>
             <div className="grid gap-4 md:grid-cols-2">
               {system.sheets.map((shot) => (
                 <figure key={shot.src}>
@@ -162,7 +159,7 @@ export function CaseStudy() {
             </dl>
           </Block>
 
-          <Block s={evolution} wide>
+          <Block s={evolution} n={num(evolution)} wide>
             <ol className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {evolution.film.map((f) => (
                 <li key={f.src}>
@@ -173,7 +170,7 @@ export function CaseStudy() {
             </ol>
           </Block>
 
-          <Block s={takeaways}>
+          <Block s={takeaways} n={num(takeaways)}>
             <ol className="space-y-6">
               {takeaways.items.map((l, i) => (
                 <li key={l.t} className="grid grid-cols-[28px_1fr] gap-3">
@@ -191,109 +188,5 @@ export function CaseStudy() {
         </div>
       </div>
     </section>
-  );
-}
-
-/* Building blocks ------------------------------------------------------------------------- */
-
-/**
- * One section. Default: the takeaway in a sticky left column beside the content. `wide`: the
- * takeaway above, so pictures can use the full width.
- */
-function Block({ s, wide, children }: { s: Section; wide?: boolean; children: ReactNode }) {
-  const head = (
-    <>
-      <p className="flex items-center gap-3">
-        <span className="font-mono text-[11px] text-neutral-500 tabular-nums">{num(s)}</span>
-        <span
-          id={`${s.id}-title`}
-          className="font-mono text-[11px] tracking-[0.22em] text-neutral-400 uppercase"
-        >
-          {s.title}
-        </span>
-      </p>
-      <p
-        className={`mt-4 font-[family-name:var(--font-faculty)] leading-[1.22] font-normal tracking-[-0.02em] text-balance text-white ${
-          wide ? "max-w-[30ch] text-[clamp(24px,2.6vw,34px)]" : "text-[clamp(22px,2.2vw,28px)]"
-        }`}
-      >
-        {s.takeaway}
-      </p>
-    </>
-  );
-  return (
-    <section
-      id={s.id}
-      aria-labelledby={`${s.id}-title`}
-      className={`scroll-mt-36 py-14 md:py-20 lg:py-24 ${
-        wide ? "" : "grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16"
-      }`}
-    >
-      {wide ? (
-        <div className="mb-10">{head}</div>
-      ) : (
-        <div className="lg:sticky lg:top-40 lg:self-start">{head}</div>
-      )}
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
-
-/** A screenshot in a hairline frame. */
-function Frame({
-  shot,
-  sizes,
-  ratio,
-  top,
-  contain,
-}: {
-  shot: Shot;
-  sizes: string;
-  /** Force an aspect ratio; default keeps the image's own. */
-  ratio?: string;
-  /** When cropping, keep the top rather than the centre. */
-  top?: boolean;
-  /** Show the whole image, letterboxed, instead of cropping it. */
-  contain?: boolean;
-}) {
-  return (
-    <div
-      className="relative overflow-hidden rounded-lg border border-white/10 bg-[#111113]"
-      style={{ aspectRatio: ratio ?? `${shot.w}/${shot.h}` }}
-    >
-      <Image
-        src={shot.src}
-        alt={shot.alt}
-        fill
-        sizes={sizes}
-        className={contain ? "object-contain" : `object-cover ${top ? "object-top" : ""}`}
-      />
-    </div>
-  );
-}
-
-function Caption({ children }: { children: ReactNode }) {
-  return (
-    <figcaption className="mt-2.5 font-mono text-[10.5px] tracking-[0.12em] text-neutral-500 uppercase">
-      {children}
-    </figcaption>
-  );
-}
-
-function Label({
-  children,
-  as: Tag = "p",
-  className = "",
-}: {
-  children: ReactNode;
-  as?: "p" | "dt";
-  className?: string;
-}) {
-  return (
-    <Tag
-      className={`font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase ${className}`}
-    >
-      {children}
-    </Tag>
   );
 }

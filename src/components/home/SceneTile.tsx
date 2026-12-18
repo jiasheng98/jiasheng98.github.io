@@ -6,15 +6,18 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 // WebGL only exists in the browser.
-const Scene = dynamic(() => import("@/components/exploded/Scene"), { ssr: false });
+const DeskScene = dynamic(() => import("@/components/exploded/Scene"), { ssr: false });
+const RaceScene = dynamic(() => import("@/components/keibago/RaceScene"), { ssr: false });
 
 /**
- * The GPTChart.ai desk, live, inside a homepage tile. It rests on a view of the desk and, while
- * the tile is hovered, the camera pushes in to the tablet: the same 3D scene and camera as the
- * case study, driven by a progress value instead of the page scroll. The poster shows until the
- * scene has drawn, then the scene fades in over it.
+ * A project's 3D scene, live, inside a homepage tile: the same scene and camera as its case
+ * study, driven by a progress value instead of the page scroll. It rests on one view and, while
+ * the tile is hovered, moves to another (the desk pushes in to the tablet; the race eases in closer
+ * on the field). The poster shows until the scene has drawn, then the scene fades
+ * in over it.
  */
 export function SceneTile({
+  kind,
   rest,
   hover,
   hovered,
@@ -23,6 +26,7 @@ export function SceneTile({
   onProgress,
   onReady,
 }: {
+  kind: "desk" | "race";
   /** Scene progress for the resting view, and for the hovered close-up. */
   rest: number;
   hover: number;
@@ -45,12 +49,13 @@ export function SceneTile({
 
   useEffect(() => {
     if (reduceMotion) return;
+    // The race tile's move is a slow push-in; the desk's is a quicker one on to the tablet.
     const controls = animate(progress, hovered ? hover : rest, {
-      duration: 1.1,
-      ease: [0.6, 0, 0.2, 1],
+      duration: kind === "race" ? 2.2 : 1.1,
+      ease: kind === "race" ? [0.33, 0, 0.2, 1] : [0.6, 0, 0.2, 1],
     });
     return () => controls.stop();
-  }, [hovered, hover, rest, progress, reduceMotion]);
+  }, [hovered, hover, rest, progress, reduceMotion, kind]);
 
   // Only draw frames while the tile is on screen.
   useEffect(() => {
@@ -74,15 +79,24 @@ export function SceneTile({
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out ${ready ? "opacity-100" : "opacity-0"}`}
       >
-        <Scene
-          progress={progress}
-          active={-1}
-          showLabels
-          pointer={pointer}
-          running={onScreen}
-          onProgress={onProgress}
-          onReady={handleReady}
-        />
+        {kind === "race" ? (
+          <RaceScene
+            progress={progress}
+            running={onScreen}
+            onProgress={onProgress}
+            onReady={handleReady}
+          />
+        ) : (
+          <DeskScene
+            progress={progress}
+            active={-1}
+            showLabels
+            pointer={pointer}
+            running={onScreen}
+            onProgress={onProgress}
+            onReady={handleReady}
+          />
+        )}
       </div>
     </div>
   );

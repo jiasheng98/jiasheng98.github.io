@@ -6,16 +6,9 @@
  * earlier builds (ai-trading-chart/deck-shots).
  */
 
-export type Section = {
-  id: string;
-  /** Short name for the section bar. */
-  label: string;
-  title: string;
-  /** The one line a reader should take away from the section. */
-  takeaway: string;
-};
+import type { Section, Shot } from "@/components/case-study/parts";
 
-export type Shot = { src: string; alt: string; w: number; h: number };
+export type { Section, Shot };
 type Captioned = Shot & { caption: string };
 
 const AGENT = "/work/gptchart/agent";

@@ -12,10 +12,10 @@ export type Project = {
   /** Square image for the tile; with a live scene, shown until it has loaded. */
   image: { src: string; alt: string };
   /**
-   * Optional live 3D scene for the tile: the scene progress it rests on and the one it moves to
-   * while hovered. Only GPTChart.ai has one.
+   * Optional live 3D scene for the tile: which scene, the progress it rests on and the one it
+   * moves to while hovered. `desk` is GPTChart.ai's desk, `race` KeibaGo.ai's race at Tokyo.
    */
-  scene?: { rest: number; hover: number };
+  scene?: { kind: "desk" | "race"; rest: number; hover: number };
 };
 
 export const projects: Project[] = [
@@ -30,6 +30,19 @@ export const projects: Project[] = [
       alt: "A desk at night: a laptop and a tablet running GPTChart.ai, beside a coffee.",
     },
     // Rest on the desk; on hover the camera pushes in to the tablet.
-    scene: { rest: 0.045, hover: 0.1 },
+    scene: { kind: "desk", rest: 0.045, hover: 0.1 },
+  },
+  {
+    slug: "keibago",
+    title: "KeibaGo.ai",
+    tagline: "An agentic system for horse racing.",
+    year: "2026",
+    href: "/work/keibago/",
+    image: {
+      src: "/work/keibago/tile.webp",
+      alt: "Tokyo Racecourse on a clear afternoon: eight horses galloping down the turf in front of the stand, numbers floating over them.",
+    },
+    // Rest on the wide shot of the field; on hover the camera eases in a little closer.
+    scene: { kind: "race", rest: 0, hover: -1 },
   },
 ];

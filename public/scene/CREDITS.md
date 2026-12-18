@@ -11,3 +11,16 @@ All from [Poly Haven](https://polyhaven.com), licensed CC0 (public domain) — n
 | Brown Photostudio 02 (`brown_photostudio_02`)     | HDRI, 1k    | https://polyhaven.com/a/brown_photostudio_02   |
 
 The plant's pot is re-finished matte black in code.
+
+## KeibaGo.ai scene (Tokyo Racecourse)
+
+Files under `public/venue-scenery/`, copied from the KeibaGo product repo.
+
+- `tokyo.json`: the venue's buildings, areas, roads and trees, built from
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors
+  (ODbL).
+- `tokyo.webp`: the aerial photograph of the ground, and the horizon heights in `tokyo.json`,
+  from the Geospatial Information Authority of Japan (国土地理院), used under its terms with
+  the source credited.
+
+The page shows this credit over the scene.

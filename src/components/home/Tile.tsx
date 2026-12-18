@@ -35,6 +35,7 @@ export function Tile({
       <div className="relative aspect-square overflow-hidden bg-[#0A0908]">
         {project.scene ? (
           <SceneTile
+            kind={project.scene.kind}
             rest={project.scene.rest}
             hover={project.scene.hover}
             hovered={hovered}

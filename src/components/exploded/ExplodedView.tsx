@@ -164,10 +164,6 @@ export function ExplodedView() {
               aria-hidden="true"
               className="h-px w-10 bg-linear-to-r from-transparent to-white/30"
             />
-            <span className="font-mono text-[10px] tracking-[0.25em] text-neutral-400 uppercase">
-              Case study
-            </span>
-            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
             <span className="font-medium tracking-tight text-white">GPTChart.ai</span>
             <span
               aria-hidden="true"

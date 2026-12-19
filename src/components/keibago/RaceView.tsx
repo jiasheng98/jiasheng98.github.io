@@ -23,6 +23,7 @@ import {
   useStepScroll,
 } from "@/components/scroll-scene/hooks";
 
+import { FIELD, READS } from "./field";
 import { PANELS } from "./panels";
 import { SNAPS, STEPS, STOPS, stopAt } from "./story";
 
@@ -67,6 +68,7 @@ export function RaceView() {
 
   // Loading screen: real progress as the horses are built; revealed once the scene has drawn.
   // A safety net lifts it anyway if WebGL fails.
+  const marks = useRef<(HTMLDivElement | null)[]>([]);
   const [loadPercent, setLoadPercent] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const onReady = useCallback(() => setLoaded(true), []);
@@ -105,9 +107,57 @@ export function RaceView() {
               running={running}
               onProgress={setLoadPercent}
               onReady={onReady}
+              marks={marks}
             />
           </div>
         )}
+
+        {/* What the model reads off each runner at this step: a box that tracks the horse (the
+            scene places it every frame) and a tag whose reading changes from step to step. */}
+        <motion.div
+          style={{ opacity: stepsOpacity }}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          aria-hidden="true"
+        >
+          {!lost &&
+            FIELD.map((runner, i) => {
+              const read = step ? READS[step.id]?.(runner) : null;
+              // Where a step singles runners out, the rest step back.
+              const picks = step ? FIELD.some((r) => READS[step.id]?.(r).picked) : false;
+              const quiet = picks && !read?.picked;
+              return (
+                <div
+                  key={runner.number}
+                  ref={(el) => {
+                    marks.current[i] = el;
+                  }}
+                  className="absolute top-0 left-0 opacity-0 transition-opacity duration-200 will-change-transform"
+                >
+                  <div
+                    className={`h-full w-full border transition-colors duration-300 ${
+                      read?.picked
+                        ? "border-emerald-300"
+                        : quiet
+                          ? "border-white/25"
+                          : "border-white/70"
+                    }`}
+                  />
+                  <span
+                    className={`absolute bottom-full -left-px flex items-center gap-1.5 px-1.5 py-[3px] font-mono text-[9px] leading-none whitespace-nowrap transition-colors duration-300 md:text-[10.5px] ${
+                      read?.picked
+                        ? "bg-emerald-300 text-black"
+                        : quiet
+                          ? "bg-white/25 text-white/80"
+                          : "bg-white text-black"
+                    }`}
+                  >
+                    <span className="font-semibold tabular-nums">{runner.number}</span>
+                    {read?.text && !quiet && <span>{compact ? read.short : read.text}</span>}
+                  </span>
+                </div>
+              );
+            })}
+        </motion.div>
 
         {/* A soft dark fade at the top, so the headline reads over the dark above the field. */}
         <motion.div
@@ -201,11 +251,6 @@ export function RaceView() {
             <ArrowDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
           </a>
         </motion.div>
-
-        {/* The course's rail line is drawn from OpenStreetMap data. */}
-        <p className="pointer-events-none absolute right-4 bottom-3 font-mono text-[9px] tracking-[0.08em] text-white/55 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)] md:right-6">
-          Course outline © OpenStreetMap
-        </p>
 
         {/* The step in focus: number, title and its story bottom-left. */}
         <motion.div

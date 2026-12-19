@@ -225,6 +225,9 @@ export function KeibaGoCaseStudy() {
             </ol>
           </Block>
         </div>
+        <p className="mx-auto mt-10 max-w-[1180px] font-mono text-[10.5px] tracking-[0.1em] text-neutral-600 uppercase">
+          3D scene: course outline © OpenStreetMap contributors
+        </p>
       </div>
     </section>
   );
@@ -300,7 +303,9 @@ function Figures({ items, note }: { items: readonly { k: string; v: string }[]; 
     <div className="mt-6 flex flex-wrap items-baseline gap-x-10 gap-y-4 border-t border-white/10 pt-6">
       {items.map((item) => (
         <p key={item.k} className="flex items-baseline gap-2.5">
-          <span className="font-mono text-lg text-white tabular-nums">{item.k}</span>
+          <span className="font-mono text-lg whitespace-nowrap text-white tabular-nums">
+            {item.k}
+          </span>
           <span className="text-[13.5px] text-neutral-400">{item.v}</span>
         </p>
       ))}
@@ -497,18 +502,41 @@ function Radars() {
         title="Six specialists, four horses · Mizusawa 4R"
         note="Each corner is one specialist's win chance against the average of the six, the dashed ring. A green corner rated the horse above the odds, a red one below. The figure under each is the pooled read."
       >
-        <ul className="mx-auto grid max-w-[560px] grid-cols-2 gap-x-4 gap-y-6">
-          {reads.map((read) => (
-            <li key={read.n}>
-              <SpecialistHex read={read} lenses={lenses} size={170} pad={30} margin={40} />
-              <p className="mt-1 flex items-center justify-center gap-2">
-                <Chip n={read.n} bracket={read.bracket} />
-                <span className="font-mono text-[15px] text-white tabular-nums">
-                  {read.pooled}%
-                </span>
-              </p>
-            </li>
-          ))}
+        <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {reads.map((read) => {
+            const moved = (mark: "up" | "down") => lenses.filter((_, i) => read.marks[i] === mark);
+            return (
+              <li
+                key={read.n}
+                className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-2"
+              >
+                <SpecialistHex read={read} lenses={lenses} size={160} pad={26} margin={36} />
+                <div>
+                  <p className="flex items-center gap-2">
+                    <Chip n={read.n} bracket={read.bracket} />
+                    <span className="font-mono text-lg text-white tabular-nums">
+                      {read.pooled}%
+                    </span>
+                  </p>
+                  {moved("up").length > 0 && (
+                    <p className="mt-2 text-[12px] leading-snug text-emerald-300">
+                      ▲ {moved("up").join(", ")}
+                    </p>
+                  )}
+                  {moved("down").length > 0 && (
+                    <p className="mt-1 text-[12px] leading-snug text-rose-300">
+                      ▼ {moved("down").join(", ")}
+                    </p>
+                  )}
+                  {moved("up").length + moved("down").length === 0 && (
+                    <p className="mt-2 text-[12px] leading-snug text-neutral-500">
+                      No lens moved it
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </Figure>
     </div>

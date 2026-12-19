@@ -25,7 +25,7 @@ import { CourseTrack, LANE_WIDTH, type CourseOutline } from "./replay/track";
 import { STOPS } from "./story";
 
 /*
- * A race, shot like a product: KeibaGo's own horses and jockeys on Tokyo's turf course, in a dark
+ * A race, shot like a product: KeibaGo's own horses and jockeys on Tokyo's dirt course after rain, in a dark
  * studio under one soft light, with nothing else in the room. It is lit and finished the way the
  * desk scene is (the same studio reflections, low light, a vignette and grain), so the two sit
  * together. The course is the real one (its rail line, from the product's course data) and the
@@ -43,9 +43,9 @@ const outlineOf = (surface: "turf" | "dirt") =>
     (item) => item.venue === VENUE && item.surface === surface,
   ) ?? null;
 const profile =
-  COURSE_PROFILES.find((item) => item.venue === VENUE && item.surface === "turf") ?? null;
-const LAP = profile?.lapLength ?? 2083.1;
-const HOME = profile?.homeStraight ?? 525.9;
+  COURSE_PROFILES.find((item) => item.venue === VENUE && item.surface === "dirt") ?? null;
+const LAP = profile?.lapLength ?? 1899;
+const HOME = profile?.homeStraight ?? 501.6;
 /** The oval the track falls back to if the rail outline is missing. */
 const OVAL = {
   kind: "oval",
@@ -57,10 +57,14 @@ const OVAL = {
 } as const;
 
 const LENGTH = 2.4; // one length (馬身)
-const PACE = 16.6; // m/s, the product's turf pace
+const PACE = 16.0; // m/s, the product's dirt pace
 const BACKDROP = "#0A0908"; // the site's own near-black: the studio has no walls
 const HDRI_URL = "/scene/hdri/brown_photostudio_02_1k.hdr"; // the same studio as the desk scene
 
+/** The corners of the space a horse and its jockey take up, in the horse's own frame (metres). */
+const BODY = [-0.5, 0.5].flatMap((x) =>
+  [0, 2.45].flatMap((y) => [-1.35, 1.6].map((z) => new THREE.Vector3(x, y, z))),
+);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -92,21 +96,80 @@ function canvasTexture(
   return texture;
 }
 
-/** Turf mown in bands across the course, light then dark, so the ground streams past the field. */
-const turfTexture = () =>
-  canvasTexture(512, 512, (ctx) => {
-    const random = rng(29);
-    ctx.fillStyle = "#3f6a33";
-    ctx.fillRect(0, 0, 256, 512);
-    ctx.fillStyle = "#36602d";
-    ctx.fillRect(256, 0, 256, 512);
-    for (let i = 0; i < 26000; i++) {
-      ctx.fillStyle = random() > 0.5 ? "rgba(150,190,110,0.09)" : "rgba(10,26,12,0.14)";
-      ctx.fillRect(random() * 512, random() * 512, 1, 2 + random() * 4);
+/**
+ * Wet dirt, as three maps that tile along the course: its colour (dark sand, harrowed in lines
+ * that run with the rail), how rough it is (standing water in the low places is smooth and
+ * mirrors the lamp), and its relief.
+ */
+function wetDirtTextures() {
+  const size = 512;
+  // The same low places in all three maps: soft-edged, stretched along the course.
+  const random = rng(41);
+  const pools = Array.from({ length: 150 }, () => ({
+    x: random() * size,
+    y: random() * size,
+    rx: 9 + random() * 30,
+    ry: 2.5 + random() * 6,
+  }));
+  const blot = (ctx: CanvasRenderingContext2D, inner: string, strength = 1) => {
+    for (const pool of pools) {
+      for (const dx of [-size, 0, size]) {
+        for (const dy of [-size, 0, size]) {
+          ctx.save();
+          ctx.translate(pool.x + dx, pool.y + dy);
+          ctx.scale(pool.rx * strength, pool.ry * strength);
+          const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          fade.addColorStop(0, inner);
+          fade.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = fade;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
+      }
     }
+  };
+  const harrow = (ctx: CanvasRenderingContext2D, light: string, dark: string) => {
+    const lines = rng(5);
+    for (let y = 0; y < size; y += 4) {
+      ctx.fillStyle = lines() > 0.5 ? light : dark;
+      ctx.fillRect(0, y, size, 1 + Math.round(lines()));
+    }
+  };
+  const grains = (ctx: CanvasRenderingContext2D, light: string, dark: string, count: number) => {
+    const grain = rng(13);
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = grain() > 0.5 ? light : dark;
+      ctx.fillRect(grain() * size, grain() * size, 1 + grain() * 2, 1 + grain());
+    }
+  };
+  const map = canvasTexture(size, size, (ctx) => {
+    ctx.fillStyle = "#4a3a2c";
+    ctx.fillRect(0, 0, size, size);
+    harrow(ctx, "rgba(120,96,70,0.10)", "rgba(20,14,10,0.16)");
+    grains(ctx, "rgba(150,124,96,0.16)", "rgba(16,11,8,0.22)", 16000);
+    blot(ctx, "rgba(14,11,10,0.42)");
   });
+  const roughness = canvasTexture(size, size, (ctx) => {
+    // Damp all over, so the whole surface has a sheen; smoother still where water stands.
+    ctx.fillStyle = "#7c7c7c";
+    ctx.fillRect(0, 0, size, size);
+    grains(ctx, "rgba(255,255,255,0.18)", "rgba(0,0,0,0.14)", 9000);
+    blot(ctx, "rgba(58,58,58,0.9)");
+  });
+  roughness.colorSpace = THREE.NoColorSpace;
+  const relief = canvasTexture(size, size, (ctx) => {
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, size, size);
+    harrow(ctx, "rgba(255,255,255,0.16)", "rgba(0,0,0,0.2)");
+    grains(ctx, "rgba(255,255,255,0.3)", "rgba(0,0,0,0.3)", 14000);
+    // Water lies flat: the relief is smoothed away where it stands.
+    blot(ctx, "rgba(128,128,128,0.95)", 0.9);
+  });
+  relief.colorSpace = THREE.NoColorSpace;
+  return { map, roughness, relief };
+}
 
-/** Fine grain, for the turf to catch the light on. */
+/** Fine grain, for the studio floor to catch the light on. */
 const grainTexture = (base: string) =>
   canvasTexture(256, 256, (ctx) => {
     const random = rng(7);
@@ -161,7 +224,7 @@ const SHOTS: Record<(typeof STOPS)[number]["shot"], Shot> = {
   chase: { on: -24, out: 19, up: 3.2, lookOn: 10, lookOut: 5, lookUp: 1.5, fov: 27 },
 };
 
-/** Clods of turf thrown up by the hooves: how many are alive at once, and for how long. */
+/** Clods of dirt thrown up by the hooves: how many are alive at once, and for how long. */
 const CLODS = 220;
 const CLOD_LIFE = 0.9;
 
@@ -176,15 +239,20 @@ type SceneProps = {
   onProgress?: (percent: number) => void;
   /** Built, compiled and drawn: safe to reveal. */
   onReady?: () => void;
+  /**
+   * One element per runner (in FIELD order) for the page to draw a box round: each frame the
+   * scene sizes and places it over its horse, or hides it when the horse is out of the frame.
+   */
+  marks?: React.RefObject<(HTMLElement | null)[]>;
 };
 
-export default function RaceScene({ progress, running, onProgress, onReady }: SceneProps) {
+export default function RaceScene({ progress, running, onProgress, onReady, marks }: SceneProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   // What the frame loop reads each frame, kept current without rebuilding the scene.
-  const live = useRef({ progress, running, onProgress, onReady });
+  const live = useRef({ progress, running, onProgress, onReady, marks });
   useEffect(() => {
-    live.current = { progress, running, onProgress, onReady };
-  }, [progress, running, onProgress, onReady]);
+    live.current = { progress, running, onProgress, onReady, marks };
+  }, [progress, running, onProgress, onReady, marks]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -216,7 +284,8 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(BACKDROP);
-      scene.fog = new THREE.FogExp2(BACKDROP, 0.012);
+      const fog = new THREE.FogExp2(BACKDROP, 0.012);
+      scene.fog = fog;
 
       /* Light: one soft source overhead, a cool rim, and the studio's reflections ----------- */
 
@@ -230,8 +299,9 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
       key.shadow.camera.far = 120;
       key.shadow.bias = -0.0004;
       key.shadow.normalBias = 0.03;
-      // The rim: cool, low, from behind, to draw the horses' outlines out of the dark.
-      const rim = new THREE.DirectionalLight("#a9bcff", 1.5);
+      // The rim: cool, from behind and to one side, to draw the horses' outlines out of the dark.
+      // Kept off the line of the course, so the wet dirt never mirrors it straight into a lens.
+      const rim = new THREE.DirectionalLight("#a9bcff", 1.1);
       scene.add(hemisphere, key, key.target, rim, rim.target);
 
       // The coats and silks reflect the same photo studio the desk scene is lit by.
@@ -249,13 +319,14 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         })
         .catch(() => undefined);
 
-      /* The course: a band of turf on the studio floor, and its rails ------------------------- */
+      /* The course: a band of wet dirt on the studio floor, and its rails ---------------------- */
 
-      const turfOutline = outlineOf("turf");
-      const track = new CourseTrack(OVAL, null, turfOutline, turfOutline?.width ?? 31);
+      const outline = outlineOf("dirt");
+      const track = new CourseTrack(OVAL, null, outline, outline?.width ?? 25);
       const finishU = track.finishU();
 
-      const textures = { turf: turfTexture(), grain: grainTexture("#8a8a8a"), pole: poleTexture() };
+      const wet = wetDirtTextures();
+      const textures = { ...wet, grain: grainTexture("#8a8a8a"), pole: poleTexture() };
       textures.grain.repeat.set(3, 3);
       const set = new THREE.Group();
       scene.add(set);
@@ -272,15 +343,17 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
       );
       ground.position.copy(track.at(0, 0).position).setY(-0.05);
       ground.receiveShadow = true;
-      // The course itself: one band of mown turf, crisp at both rails.
+      // The course itself: one band of wet dirt, crisp at both rails. Dark, harrowed, with water
+      // standing in it that mirrors the lamp and the horses' rim light.
       const turf = new THREE.Mesh(
-        track.ribbon(0, track.width, { segments: 900, uvMetres: 24 }),
+        track.ribbon(0, track.width, { segments: 900, uvMetres: 18 }),
         new THREE.MeshStandardMaterial({
-          map: textures.turf,
-          roughness: 0.92,
-          bumpMap: textures.grain,
-          bumpScale: 0.35,
-          envMapIntensity: 0.12,
+          map: textures.map,
+          roughnessMap: textures.roughness,
+          roughness: 1,
+          bumpMap: textures.relief,
+          bumpScale: 0.6,
+          envMapIntensity: 0.7,
           side: THREE.DoubleSide,
         }),
       );
@@ -358,6 +431,8 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           horseName: runner.name,
           bracket: runner.bracket,
           coatColor: runner.coat,
+          // No floating number: the page draws a box round each runner instead.
+          label: false,
         });
         figure.root.rotation.order = "YXZ";
         scene.add(figure.root);
@@ -365,7 +440,7 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         live.current.onProgress?.(30 + (55 * figures.length) / FIELD.length);
       }
 
-      // Clods of turf from the hooves: points that fly back, fall and fade.
+      // Clods of wet dirt from the hooves: points that fly back, fall and fade.
       const clods = (() => {
         const geometry = new THREE.BufferGeometry();
         const position = new Float32Array(CLODS * 3);
@@ -392,7 +467,7 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
             void main() {
               float d = length(gl_PointCoord - 0.5) * 2.0;
               float a = smoothstep(1.0, 0.4, d) * (1.0 - vAge) * step(vAge, 0.999);
-              gl_FragColor = vec4(vec3(0.16, 0.2, 0.1), a);
+              gl_FragColor = vec4(vec3(0.13, 0.1, 0.08), a);
             }
           `,
         });
@@ -441,9 +516,12 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
             return { composer };
           })();
 
+      const view = { width: 1, height: 1, lift: 0, setWidth: 0 };
       function resize() {
         const width = mount!.clientWidth;
         const height = mount!.clientHeight;
+        view.width = width;
+        view.height = height;
         renderer.setSize(width, height);
         post?.composer.setSize(width, height);
         camera.aspect = width / Math.max(1, height);
@@ -464,7 +542,7 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         started: false,
         frames: 0,
       };
-      const clock = new THREE.Clock();
+      let lastFrame = performance.now();
       const scratch = {
         a: new THREE.Vector3(),
         b: new THREE.Vector3(),
@@ -482,7 +560,9 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
 
       const tick = () => {
         frameId = requestAnimationFrame(tick);
-        const elapsed = clock.getDelta();
+        const now = performance.now();
+        const elapsed = (now - lastFrame) / 1000;
+        lastFrame = now;
         // Off screen: draw nothing and let no race time pass. (Until it has been revealed once
         // it draws regardless, so a tile below the fold still reports that it is ready.)
         if (!live.current.running && state.frames >= 4) return;
@@ -563,7 +643,8 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         const aspect = camera.aspect;
         // A narrower frame still has to fit the field's width: stand a little further back, and
         // open the lens for the rest.
-        const need = Math.max(1, 1.55 / aspect);
+        // An upright phone gives up the ends of the field instead, to keep the horses a fair size.
+        const need = Math.min(1.75, Math.max(1, 1.55 / aspect));
         const reach = Math.min(1.25, need);
         const widen = (fov: number) =>
           Math.min(
@@ -605,12 +686,71 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           camera.fov = fov;
           camera.updateProjectionMatrix();
         }
-
-        // Numbers float over the runners only in the shots from above; lower down the saddle cloths
-        // carry them, and the picture stays clean.
-        for (const figure of figures) {
-          figure.showLabel(camera.position.y > 12);
+        // The dark closes in with distance, but never on the subject: a long lens standing far
+        // back sees the field as clearly as a camera beside it.
+        const range = camera.position.distanceTo(state.look);
+        fog.density = Math.min(0.012, 0.42 / Math.max(1, range));
+        // Upright, the words sit over the foot of the picture, so the view is lifted and the
+        // field stands clear above them. Not at the opening or the close, where they sit on top.
+        const lift =
+          aspect < 0.9
+            ? 0.14 * smooth(clamp01(position)) * smooth(clamp01(STOPS.length - 1 - position))
+            : 0;
+        if (Math.abs(lift - view.lift) > 0.002 || view.width !== view.setWidth) {
+          view.lift = lift;
+          view.setWidth = view.width;
+          if (lift > 0) {
+            camera.setViewOffset(
+              view.width,
+              view.height,
+              0,
+              view.height * lift,
+              view.width,
+              view.height,
+            );
+          } else camera.clearViewOffset();
+          camera.updateProjectionMatrix();
         }
+
+        /* A box round each runner, for the page's labels -------------------------------------- */
+        const boxes = live.current.marks?.current;
+        if (boxes) {
+          camera.updateMatrixWorld();
+          figures.forEach((figure, i) => {
+            const el = boxes[i];
+            if (!el) return;
+            figure.root.updateWorldMatrix(false, false);
+            let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+            let seen = true;
+            for (const corner of BODY) {
+              const v = scratch.d
+                .copy(corner)
+                .applyMatrix4(figure.root.matrixWorld)
+                .project(camera);
+              if (v.z > 1 || v.z < -1) seen = false;
+              const x = (v.x * 0.5 + 0.5) * view.width;
+              const y = (0.5 - v.y * 0.5) * view.height;
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y);
+              maxY = Math.max(maxY, y);
+            }
+            // Out of the frame, or so close that the box would be most of it: no box.
+            const shown =
+              seen &&
+              maxX > 0 &&
+              minX < view.width &&
+              maxY > 0 &&
+              minY < view.height &&
+              maxY - minY < view.height * 0.62;
+            el.style.opacity = shown ? "1" : "0";
+            if (!shown) return;
+            el.style.transform = `translate3d(${minX.toFixed(1)}px, ${minY.toFixed(1)}px, 0)`;
+            el.style.width = `${(maxX - minX).toFixed(1)}px`;
+            el.style.height = `${(maxY - minY).toFixed(1)}px`;
+          });
+        }
+
         /* The key rides over the field, so its pool and its shadows stay on the horses. */
         const centre = track.at(centreU, track.width / 4);
         const ahead = scratch.c.set(Math.sin(centre.heading), 0, Math.cos(centre.heading));
@@ -621,7 +761,11 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           .addScaledVector(track.outward(centre.heading), 5)
           .setY(46);
         rim.target.position.copy(centre.position);
-        rim.position.copy(centre.position).addScaledVector(ahead, -60).setY(13);
+        rim.position
+          .copy(centre.position)
+          .addScaledVector(ahead, -34)
+          .addScaledVector(track.outward(centre.heading), -46)
+          .setY(26);
         clods.material.uniforms.uScale.value =
           renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
 
@@ -662,7 +806,7 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
       await Promise.race([envLoaded, new Promise((resolve) => window.setTimeout(resolve, 4000))]);
       if (disposed) return;
       live.current.onProgress?.(92);
-      clock.getDelta();
+      lastFrame = performance.now();
       tick();
     })();
 

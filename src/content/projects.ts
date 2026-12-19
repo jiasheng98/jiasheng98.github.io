@@ -40,7 +40,7 @@ export const projects: Project[] = [
     href: "/work/keibago/",
     image: {
       src: "/work/keibago/tile.webp",
-      alt: "Eight racehorses galloping down a strip of turf between white rails, lit by one lamp in a dark studio.",
+      alt: "Eight racehorses galloping down a strip of wet dirt between white rails, lit by one lamp in a dark studio.",
     },
     // Rest on the wide shot of the field; on hover the camera eases in a little closer.
     scene: { kind: "race", rest: 0, hover: -1 },

@@ -3,7 +3,7 @@
 The 3D race on the KeibaGo.ai pages uses KeibaGo's own horses, jockeys and course data: the
 ones its product draws every race with. These files are copied from the product repo
 (`gptsport`, `components/replay/` and a few modules of `lib/`). `../RaceScene.tsx` builds the
-rest of the scene (a dark studio, one lamp) and directs it.
+rest of the scene (a dark studio, one lamp, Tokyo's dirt course after rain) and directs it.
 
 Only the core is carried here. The product's venue (stands, city, aerial photograph, weather,
 grass and kickback effects) was tried and taken out: it drew about 1.9 million triangles a

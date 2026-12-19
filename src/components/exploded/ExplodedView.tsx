@@ -262,10 +262,7 @@ export function ExplodedView() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
-              <p className="font-mono text-[11px] tracking-[0.25em] text-neutral-500 uppercase">
-                {String(active + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
-              </p>
-              <h2 className="mt-3 font-[family-name:var(--font-faculty)] text-3xl font-normal tracking-tight text-white md:text-5xl">
+              <h2 className="font-[family-name:var(--font-faculty)] text-3xl font-normal tracking-tight text-white md:text-5xl">
                 {layer.title}
               </h2>
               <p className="mt-2 text-base text-neutral-300 md:text-lg">{layer.blurb}</p>

@@ -25,7 +25,7 @@ import {
 
 import { FIELD, READS } from "./field";
 import { PANELS } from "./panels";
-import { SNAPS, STEPS, STOPS, stopAt } from "./story";
+import { SNAPS, STOPS, stopAt } from "./story";
 
 // WebGL only exists in the browser; the course fades in once the scene has loaded.
 const RaceScene = dynamic(() => import("./RaceScene"), { ssr: false });
@@ -87,7 +87,6 @@ export function RaceView() {
 
   const stop = STOPS[active];
   const step = "title" in stop ? stop : null;
-  const stepNumber = step ? STEPS.findIndex((s) => s.id === step.id) + 1 : 0;
   const Panel = step ? PANELS[step.id] : null;
 
   return (
@@ -279,10 +278,7 @@ export function RaceView() {
                 exit={{ opacity: 0, transition: { duration: 0.2 } }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               >
-                <p className="font-mono text-[11px] tracking-[0.25em] text-neutral-500 uppercase">
-                  {String(stepNumber).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
-                </p>
-                <h2 className="mt-3 font-[family-name:var(--font-faculty)] text-3xl font-normal tracking-tight text-white md:text-5xl">
+                <h2 className="font-[family-name:var(--font-faculty)] text-3xl font-normal tracking-tight text-white md:text-5xl">
                   {step.title}
                 </h2>
                 <p className="mt-2 text-base text-neutral-300 md:text-lg">{step.blurb}</p>

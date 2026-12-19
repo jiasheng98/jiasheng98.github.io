@@ -225,9 +225,6 @@ export function KeibaGoCaseStudy() {
             </ol>
           </Block>
         </div>
-        <p className="mx-auto mt-10 max-w-[1180px] font-mono text-[10.5px] tracking-[0.1em] text-neutral-600 uppercase">
-          3D scene: course outline © OpenStreetMap contributors
-        </p>
       </div>
     </section>
   );
@@ -364,7 +361,6 @@ function Pipeline() {
                 className="rounded-full border border-white/10 px-2.5 py-1 text-[12px] text-neutral-300"
               >
                 {lens.en}
-                <span className="ml-1.5 text-[10px] text-neutral-600">{lens.ja}</span>
               </li>
             ))}
           </ul>
@@ -468,7 +464,7 @@ function Radars() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <Figure
-        title="A runner's eight ratings · Tokyo 7R"
+        title="A runner's eight ratings"
         note="Built from each horse's past runs, graded S to D, and laid over a rival to show where it wins and where it loses."
       >
         <div className="mx-auto max-w-[340px]">
@@ -499,7 +495,7 @@ function Radars() {
       </Figure>
 
       <Figure
-        title="Six specialists, four horses · Mizusawa 4R"
+        title="Six specialists, four horses"
         note="Each corner is one specialist's win chance against the average of the six, the dashed ring. A green corner rated the horse above the odds, a red one below. The figure under each is the pooled read."
       >
         <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">

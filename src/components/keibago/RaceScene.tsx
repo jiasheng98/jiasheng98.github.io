@@ -291,6 +291,8 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
       // With the effects pass, tone mapping is its last step; without it, the renderer's own.
       renderer.toneMapping = lite ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+      // Without the pass's vignette and grain a phone's picture reads brighter: bring it down.
+      renderer.toneMappingExposure = lite ? 0.72 : 1;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.domElement.style.display = "block";
@@ -352,7 +354,7 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
           roughness: 0.42,
           bumpMap: textures.grain,
           bumpScale: 0.2,
-          envMapIntensity: 0.3,
+          envMapIntensity: lite ? 0.08 : 0.3,
         }),
       );
       ground.position.copy(track.at(0, 0).position).setY(-0.05);

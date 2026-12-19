@@ -26,5 +26,6 @@ Changes made on the way in, to reapply after copying the files again:
   product's cell size, 1.6 on a computer and 2.3 on a phone, which cuts a horse from about
   95,000 triangles to 43,000 or 26,000.
 - `lib/courses/*.json` hold Tokyo only. The rail outlines are built from OpenStreetMap data
-  (© OpenStreetMap contributors, ODbL), credited on the page.
+  (© OpenStreetMap contributors, ODbL), credited in
+  `public/scene/CREDITS.md`.
 - A few annotations for this repo's strict TypeScript, and one unused variable removed.

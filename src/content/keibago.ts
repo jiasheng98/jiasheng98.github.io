@@ -98,7 +98,7 @@ export const analysis = {
   // docs/adr/0003, measured on one 14-runner NAR race.
   cost: [
     { k: "15", v: "requests for one race, lookups included" },
-    { k: "168 s", v: "from the card to the tickets" },
+    { k: "168s", v: "from the card to the tickets" },
     { k: "483k", v: "tokens read, almost half from cache" },
   ],
   steps: [
@@ -481,4 +481,53 @@ export const examples = {
       lift: { frontIn: -4.4, frontOut: -3.6, backIn: 7.4, backOut: -0.3 },
     },
   ],
+  /**
+   * One runner's card, as the analysis reads it (No. 12 of the worked example): the notes are
+   * from its own 全頭診断 card. The eight ratings are in `profile` above.
+   */
+  card: {
+    n: 12,
+    bracket: 7,
+    rows: [
+      { k: "Form", v: "8th last time, 2nd before" },
+      { k: "Pedigree", v: "Sire 37%, dam's sire 35% top-three at this trip" },
+      { k: "Jockey", v: "+2.0 pt on the odds, +5.3 pt on this course" },
+      { k: "Going", v: "Good, fine" },
+      { k: "Bias today", v: "None clear, not used" },
+    ],
+  },
+  /**
+   * The story as a formation: where each of the eight runners sits at the six checkpoints
+   * (position in the field of 14, from the story), how far off the rail mid-race and late, and
+   * the commentary line for each checkpoint, translated.
+   */
+  formation: {
+    checkpoints: ["Start", "1st turn", "Back", "Last turn", "Straight", "Finish"],
+    field: 14,
+    runners: [
+      { n: 14, bracket: 8, places: [1, 1, 1, 1, 3, 12], lane: [1, 1] },
+      { n: 12, bracket: 7, places: [2, 2, 2, 2, 1, 1], lane: [2, 1] },
+      { n: 6, bracket: 4, places: [3, 3, 3, 3, 2, 3], lane: [0, 2] },
+      { n: 1, bracket: 1, places: [6, 6, 6, 6, 6, 5], lane: [0, 0] },
+      { n: 13, bracket: 7, places: [9, 7, 7, 7, 5, 4], lane: [4, 3] },
+      { n: 4, bracket: 3, places: [8, 9, 9, 9, 7, 2], lane: [2, 5] },
+      { n: 3, bracket: 2, places: [10, 10, 10, 10, 10, 9], lane: [0, 2] },
+      { n: 5, bracket: 3, places: [13, 13, 13, 13, 12, 6], lane: [1, 6] },
+    ],
+    commentary: [
+      "They break level. No. 14 goes forward from the outside.",
+      "No. 14 leads, No. 12 settles in second.",
+      "Down the back, 14 by half a length from 12.",
+      "Into the only turn. 12 ranges up alongside.",
+      "Into the straight: 12 leads, 6 chasing!",
+      "12 holds on! 4 closes, but cannot get there.",
+    ],
+  },
+  /** Where the eight runners fall in the four 展開 cells: running style by draw. */
+  cells: {
+    frontIn: [6, 1],
+    frontOut: [14, 12, 13],
+    backIn: [4, 3, 5],
+    backOut: [] as number[],
+  },
 };

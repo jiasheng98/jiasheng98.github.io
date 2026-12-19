@@ -93,7 +93,7 @@ export function RaceView() {
   return (
     <section
       ref={sectionRef}
-      aria-label="KeibaGo.ai: a race's trip through the analysis and the betting bots"
+      aria-label="KeibaGo.ai: how the analysis and the betting bots work, step by step"
       style={{ height: reduceMotion ? "100svh" : `${STOPS.length * 110}vh` }}
       className="relative"
     >
@@ -111,6 +111,12 @@ export function RaceView() {
             />
           </div>
         )}
+
+        {/* A phone draws the scene without the effects pass, so its vignette is laid on here. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_75%_at_50%_45%,transparent_35%,rgba(0,0,0,0.72)_100%)] md:hidden"
+        />
 
         {/* What the model reads off each runner at this step: a box that tracks the horse (the
             scene places it every frame) and a tag whose reading changes from step to step. */}
@@ -190,7 +196,7 @@ export function RaceView() {
           </h1>
           <p className="mx-auto mt-5 max-w-[54ch] text-sm leading-relaxed text-neutral-400 md:text-base">
             An AI analyst for Japanese horse racing, and the betting bots built on it. I designed it
-            and wrote all of the code. Here is one race, followed all the way through.
+            and wrote all of the code.
           </p>
           <dl className="mx-auto mt-8 flex flex-wrap items-baseline justify-center gap-y-3 text-[13px] [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:text-sm">
             {(
@@ -305,7 +311,7 @@ export function RaceView() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, transition: { duration: 0.2 } }}
                   transition={{ duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute top-1/2 right-[4vw] w-[min(400px,34vw)] -translate-y-1/2"
+                  className="absolute top-1/2 right-[4vw] w-[min(430px,36vw)] -translate-y-1/2"
                 >
                   <Panel />
                 </motion.div>

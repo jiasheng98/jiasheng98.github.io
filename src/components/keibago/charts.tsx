@@ -222,7 +222,6 @@ export function ChanceBars({ tickets, max = 0.5 }: { tickets: TicketLine[]; max?
           <li key={ticket.type}>
             <p className="flex items-center gap-2 text-[13px] text-neutral-200">
               {ticket.type}
-              <span className="text-[10px] text-neutral-600">{ticket.ja}</span>
               <span className="ml-1 flex gap-1">
                 {ticket.horses.map((horse) => (
                   <Chip key={horse.n} {...horse} />
@@ -285,10 +284,7 @@ export function CellGrid({ course }: { course: CourseProfile }) {
   return (
     <figure>
       <figcaption className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] text-neutral-100">
-          {course.venue}
-          <span className="ml-1.5 text-[10px] text-neutral-600">{course.ja}</span>
-        </span>
+        <span className="text-[13px] text-neutral-100">{course.venue}</span>
         <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
           {course.distance} m
         </span>

@@ -232,6 +232,14 @@ const anatomy = (): Primitive<Region>[] => {
 export type HorseField = SdfField<Region>;
 
 const CELL = 0.017;
+/**
+ * How coarse the mesh is built, as a multiple of CELL: 1 is the product's full detail. Set once,
+ * before the first figure is made (the body is built once and shared).
+ */
+let coarseness = 1;
+export const setHorseCoarseness = (value: number) => {
+  coarseness = Math.max(1, value);
+};
 const BOUNDS = { min: [-0.36, 0.06, -1.1] as Vec, max: [0.36, 2.12, 1.98] as Vec };
 
 // ---------------------------------------------------------------------------------------------
@@ -361,7 +369,7 @@ let cached: HorseBody | null = null;
 export const horseBody = (): HorseBody => {
   if (cached) return cached;
   const field = new SdfField(anatomy());
-  const { positions, indices } = polygonise(field, BOUNDS, CELL);
+  const { positions, indices } = polygonise(field, BOUNDS, CELL * coarseness);
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
   const regions: Region[] = [];

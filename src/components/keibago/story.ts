@@ -6,7 +6,7 @@
 export type Stop = {
   id: string;
   /** Which camera position the scene eases to (RaceScene SHOTS). */
-  shot: "wide" | "side" | "close" | "high" | "headon" | "infield" | "loop";
+  shot: "wide" | "side" | "close" | "high" | "headon" | "overhead" | "chase";
   /** Steps carry a title and a line; the first and last stops are the headline and sign-off. */
   title?: string;
   blurb?: string;
@@ -45,14 +45,14 @@ export const STOPS = [
   },
   {
     id: "bias",
-    shot: "infield",
+    shot: "overhead",
     title: "The track bias",
     blurb: "Front or back. Inside or outside.",
     body: "Every runner falls into one of four cells: where it races, by where it is drawn. On each course, history shows which cells reach the first three more often than the odds expect.",
   },
   {
     id: "profile",
-    shot: "loop",
+    shot: "chase",
     title: "The venue profile",
     blurb: "One profile per track decides what is bought.",
     body: "Every AI ticket is recorded and settled. The bots buy only the ones whose horses sit in a cell that is switched on for that venue and course.",

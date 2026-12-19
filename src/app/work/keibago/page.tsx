@@ -16,7 +16,7 @@ export default function KeibaGoPage() {
     <>
       <SiteHeader external={{ label: "KeibaGo.ai", href: "https://keibago.ai" }} />
       <main id="top" className="bg-[#0A0908] text-[#F4F4F0]">
-        {/* The whole first view — Tokyo Racecourse, and one race followed through — is one scroll scene. */}
+        {/* The whole first view — a field of horses in a studio, and one race followed through — is one scroll scene. */}
         <RaceView />
         {/* The same story written out flat, with the analysis service and the bots drawn out. */}
         <KeibaGoCaseStudy />

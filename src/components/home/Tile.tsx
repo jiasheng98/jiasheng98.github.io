@@ -12,11 +12,14 @@ import { SceneTile } from "./SceneTile";
 export function Tile({
   project,
   index,
+  live = true,
   onProgress,
   onReady,
 }: {
   project: Project;
   index: number;
+  /** Whether this tile's 3D scene may run now (see Gallery). */
+  live?: boolean;
   /** Load progress and readiness of the tile's live scene, for the page's loading screen. */
   onProgress?: (percent: number) => void;
   onReady?: () => void;
@@ -36,6 +39,7 @@ export function Tile({
         {project.scene ? (
           <SceneTile
             kind={project.scene.kind}
+            enabled={live}
             rest={project.scene.rest}
             hover={project.scene.hover}
             hovered={hovered}

@@ -13,7 +13,7 @@ export type Project = {
   image: { src: string; alt: string };
   /**
    * Optional live 3D scene for the tile: which scene, the progress it rests on and the one it
-   * moves to while hovered. `desk` is GPTChart.ai's desk, `race` KeibaGo.ai's race at Tokyo.
+   * moves to while hovered. `desk` is GPTChart.ai's desk, `race` KeibaGo.ai's race in a studio.
    */
   scene?: { kind: "desk" | "race"; rest: number; hover: number };
 };
@@ -40,7 +40,7 @@ export const projects: Project[] = [
     href: "/work/keibago/",
     image: {
       src: "/work/keibago/tile.webp",
-      alt: "Tokyo Racecourse on a clear afternoon: eight horses galloping down the turf in front of the stand, numbers floating over them.",
+      alt: "Eight racehorses galloping down a strip of turf between white rails, lit by one lamp in a dark studio.",
     },
     // Rest on the wide shot of the field; on hover the camera eases in a little closer.
     scene: { kind: "race", rest: 0, hover: -1 },

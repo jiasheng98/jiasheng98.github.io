@@ -289,6 +289,14 @@ export const ROUGHNESS = {
 
 const BOUNDS = { min: [-0.45, 1.1, -0.15] as Vec, max: [0.45, 2.3, 1.02] as Vec };
 const CELL = 0.013;
+/**
+ * How coarse the mesh is built, as a multiple of CELL: 1 is the product's full detail. Set once,
+ * before the first figure is made (the body is built once and shared).
+ */
+let coarseness = 1;
+export const setJockeyCoarseness = (value: number) => {
+  coarseness = Math.max(1, value);
+};
 
 export type JockeyBody = {
   attributes: {
@@ -321,7 +329,7 @@ const PANEL_LIST = Object.keys(PANELS) as Panel[];
 export const jockeyBody = (): JockeyBody => {
   if (cached) return cached;
   const field = new SdfField(anatomy());
-  const { positions, indices } = polygonise(field, BOUNDS, CELL);
+  const { positions, indices } = polygonise(field, BOUNDS, CELL * coarseness);
   const pelvis = v3(PELVIS);
   const spine = v3(NECK_BASE).sub(pelvis);
   const spineLength = spine.length();

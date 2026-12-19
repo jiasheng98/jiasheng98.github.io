@@ -18,12 +18,13 @@ const RaceScene = dynamic(() => import("@/components/keibago/RaceScene"), { ssr:
  * on the field). The poster shows until the scene has drawn, then the scene fades
  * in over it.
  *
- * On a phone the tile stays a still picture: several live scenes on one page are more graphics
- * memory than a phone will give, and the browser blanks them all. The same happens anywhere the
- * graphics context is lost.
+ * The scene runs only while `enabled`: on a phone the gallery lets one tile run at a time, since
+ * several live scenes at once are more graphics memory than a phone will give. If the graphics
+ * context is lost anyway, the tile stays on its poster.
  */
 export function SceneTile({
   kind,
+  enabled,
   rest,
   hover,
   hovered,
@@ -33,6 +34,8 @@ export function SceneTile({
   onReady,
 }: {
   kind: "desk" | "race";
+  /** Whether the scene may run now. A phone runs one tile's scene at a time. */
+  enabled: boolean;
   /** Scene progress for the resting view, and for the hovered close-up. */
   rest: number;
   hover: number;
@@ -53,22 +56,24 @@ export function SceneTile({
     onReady?.();
   }, [onReady]);
 
-  // Whether to run the scene at all: decided once the device is known, so a phone never starts it.
-  const [mode, setMode] = useState<"live" | "still" | null>(null);
-  const goStill = useCallback(() => {
-    setMode("still");
-    setReady(false);
-    // The poster is the finished tile: let the page's loading screen go.
+  // If the device takes the graphics context away, the tile goes back to its poster for good.
+  const [lost, setLost] = useState(false);
+  const live = enabled && !lost;
+  const liveNow = useRef(live);
+  useEffect(() => {
+    liveNow.current = live;
+    // The poster is all there is while the scene is away.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the scene coming and going
+    if (!live) setReady(false);
+  }, [live]);
+  const onLost = useCallback(() => {
+    // A scene being put away on purpose loses its context too: that is not a failure.
+    if (!liveNow.current) return;
+    setLost(true);
     onProgress?.(100);
     onReady?.();
   }, [onProgress, onReady]);
-  useEffect(() => {
-    const phone = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the device is only known here
-    if (phone) goStill();
-    else setMode("live");
-  }, [goStill]);
-  useContextLost(box, goStill);
+  useContextLost(box, onLost);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -102,7 +107,7 @@ export function SceneTile({
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out ${ready ? "opacity-100" : "opacity-0"}`}
       >
-        {mode !== "live" ? null : kind === "race" ? (
+        {!live ? null : kind === "race" ? (
           <RaceScene
             progress={progress}
             running={onScreen}

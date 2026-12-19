@@ -1,129 +1,169 @@
 "use client";
 
 import type { MotionValue } from "motion/react";
+import {
+  BloomEffect,
+  EffectComposer,
+  EffectPass,
+  NoiseEffect,
+  RenderPass,
+  ToneMappingEffect,
+  ToneMappingMode,
+  VignetteEffect,
+} from "postprocessing";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 
 import { FIELD } from "./field";
-import { SKY_FILL, applyAtmosphere, sceneLight } from "./replay/atmosphere";
+import { setHorseCoarseness } from "./replay/horseBody";
 import { HorseFigure } from "./replay/horseModel";
-import { courseElevation } from "./replay/lib/courseElevation";
+import { setJockeyCoarseness } from "./replay/jockeyBody";
 import { COURSE_PROFILES } from "./replay/lib/courseProfiles";
-import { replayAtmosphere } from "./replay/lib/replayAtmosphere";
-import type { ScenarioCourse } from "./replay/lib/types";
-import { ReplayPost } from "./replay/postFx";
-import { SurfaceEffects } from "./replay/surfaceEffects";
-import { LANE_WIDTH } from "./replay/track";
-import { buildVenueTracks, disposeScene, loadVenueCourses } from "./replay/venueCourses";
-import { buildVenue } from "./replay/venueScene";
+import outlines from "./replay/lib/courses/outlines.json";
+import { CourseTrack, LANE_WIDTH, type CourseOutline } from "./replay/track";
 import { STOPS } from "./story";
 
 /*
- * Tokyo Racecourse's turf course, drawn by KeibaGo's own replay engine (./replay): the venue's
- * real rails, stands and surroundings, the product's light and sky, its horses and jockeys. This
- * file only directs it. The field gallops round the course without end, in the formation the
- * story gave it, and the page's scroll chooses where the camera stands.
+ * A race, shot like a product: KeibaGo's own horses and jockeys on Tokyo's turf course, in a dark
+ * studio under one soft light, with nothing else in the room. It is lit and finished the way the
+ * desk scene is (the same studio reflections, low light, a vignette and grain), so the two sit
+ * together. The course is the real one (its rail line, from the product's course data) and the
+ * horses are the product's own models (./replay); everything else a venue has is left out, which
+ * is also what lets this run on a phone. The field gallops round without end, and the page's
+ * scroll chooses where the camera stands.
  */
 
-/* The race ------------------------------------------------------------------------------- */
+/* The course ----------------------------------------------------------------------------- */
 
 const VENUE = "東京";
-/** The card the scene is lit for: a clear early-November afternoon, as on keibago.ai's homepage. */
-const CONDITIONS = {
-  circuit: "JRA",
-  venueName: VENUE,
-  raceDate: "2026-11-01",
-  postTime: "13:20",
-  weather: "晴",
-  going: "良",
-} as const;
-
+type Outline = CourseOutline & { venue: string; surface: string; width: number | null };
+const outlineOf = (surface: "turf" | "dirt") =>
+  (outlines as unknown as Outline[]).find(
+    (item) => item.venue === VENUE && item.surface === surface,
+  ) ?? null;
 const profile =
   COURSE_PROFILES.find((item) => item.venue === VENUE && item.surface === "turf") ?? null;
 const LAP = profile?.lapLength ?? 2083.1;
 const HOME = profile?.homeStraight ?? 525.9;
-
-/** Tokyo's turf course. The real rail comes from its outline; the oval is only the fallback. */
-const COURSE: ScenarioCourse = {
-  distance: 2400,
-  surface: "turf",
-  geometry: {
-    kind: "oval",
-    direction: "左",
-    lap: LAP,
-    straight: HOME,
-    radius: (LAP - 2 * HOME) / (2 * Math.PI),
-    homeStraight: HOME,
-  },
-  elevation: courseElevation(profile),
-  outlineKey: [VENUE, "turf", "", "左"].join("|"),
-};
+/** The oval the track falls back to if the rail outline is missing. */
+const OVAL = {
+  kind: "oval",
+  direction: "左",
+  lap: LAP,
+  straight: HOME,
+  radius: (LAP - 2 * HOME) / (2 * Math.PI),
+  homeStraight: HOME,
+} as const;
 
 const LENGTH = 2.4; // one length (馬身)
 const PACE = 16.6; // m/s, the product's turf pace
+const BACKDROP = "#0A0908"; // the site's own near-black: the studio has no walls
+const HDRI_URL = "/scene/hdri/brown_photostudio_02_1k.hdr"; // the same studio as the desk scene
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
+/* Textures ------------------------------------------------------------------------------- */
+
+function rng(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a * 1664525 + 1013904223) % 4294967296;
+    return a / 4294967296;
+  };
+}
+
+function canvasTexture(
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (ctx) draw(ctx);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/** Turf mown in bands across the course, light then dark, so the ground streams past the field. */
+const turfTexture = () =>
+  canvasTexture(512, 512, (ctx) => {
+    const random = rng(29);
+    ctx.fillStyle = "#3f6a33";
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.fillStyle = "#36602d";
+    ctx.fillRect(256, 0, 256, 512);
+    for (let i = 0; i < 26000; i++) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(150,190,110,0.09)" : "rgba(10,26,12,0.14)";
+      ctx.fillRect(random() * 512, random() * 512, 1, 2 + random() * 4);
+    }
+  });
+
+/** Fine grain, for the turf to catch the light on. */
+const grainTexture = (base: string) =>
+  canvasTexture(256, 256, (ctx) => {
+    const random = rng(7);
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.16)";
+      ctx.fillRect(random() * 256, random() * 256, 1 + random(), 1 + random());
+    }
+  });
+
+/** A furlong pole's red and white bands. */
+const poleTexture = () =>
+  canvasTexture(8, 64, (ctx) => {
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "#f3f1ea" : "#c8352b";
+      ctx.fillRect(0, i * 8, 8, 8);
+    }
+  });
+
 /* Camera --------------------------------------------------------------------------------- */
 
 /**
- * A camera position for one stop. `track` shots ride with the field: metres ahead of its middle,
- * out from the inner rail and above the turf, looking at a point given the same way. The `loop`
- * shot stands still, high over the whole course.
+ * A camera position for one stop. Every shot rides with the field: metres ahead of its middle,
+ * out from the inner rail and above the turf, looking at a point given the same way.
  */
-type Shot =
-  | {
-      kind: "track";
-      on: number;
-      out: number;
-      up: number;
-      lookOn: number;
-      lookOut: number;
-      lookUp: number;
-      fov: number;
-    }
-  | { kind: "loop"; fov: number };
-
-const SHOTS: Record<(typeof STOPS)[number]["shot"], Shot> = {
-  // Wide from the infield side: the field, the rails and the stand beyond.
-  wide: { kind: "track", on: 22, out: -22, up: 5.4, lookOn: -3, lookOut: 10, lookUp: 3.4, fov: 26 },
-  // The broadcast pan: a long lens from the stand side, over the outer rail.
-  side: { kind: "track", on: 3, out: 46, up: 5, lookOn: -1, lookOut: 6, lookUp: 1.6, fov: 19 },
-  // In close on the leaders, from ahead and a little outside.
-  close: {
-    kind: "track",
-    on: 13,
-    out: 11,
-    up: 1.9,
-    lookOn: -2.5,
-    lookOut: 3,
-    lookUp: 1.6,
-    fov: 22,
-  },
-  // Above and behind, looking down the field: every runner in view.
-  high: { kind: "track", on: -26, out: 5, up: 17, lookOn: 0, lookOut: 4.5, lookUp: 0.5, fov: 28 },
-  // Head-on down a long lens, as they come to the line.
-  headon: { kind: "track", on: 92, out: 6, up: 3.2, lookOn: -4, lookOut: 5, lookUp: 1.5, fov: 6.2 },
-  // Low from inside the rail, the field going by.
-  infield: {
-    kind: "track",
-    on: 17,
-    out: -14,
-    up: 2.8,
-    lookOn: -2,
-    lookOut: 5,
-    lookUp: 1.9,
-    fov: 30,
-  },
-  // The whole course from the air.
-  loop: { kind: "loop", fov: 40 },
+type Shot = {
+  on: number;
+  out: number;
+  up: number;
+  lookOn: number;
+  lookOut: number;
+  lookUp: number;
+  fov: number;
 };
 
-/** The aerial shot's trail: how many segments, and how far back round the course it reaches. */
-const TRAIL = 70;
-const TRAIL_LENGTH = 420;
+const SHOTS: Record<(typeof STOPS)[number]["shot"], Shot> = {
+  // Three-quarters from above, inside the course: the field in its pool of light, as a product
+  // is photographed.
+  wide: { on: 15, out: -12, up: 8.5, lookOn: -2.5, lookOut: 7, lookUp: 0.9, fov: 30 },
+  // The broadcast pan: a long lens from outside, over the outer rail.
+  side: { on: 3, out: 46, up: 4.4, lookOn: -1, lookOut: 6, lookUp: 1.5, fov: 19 },
+  // In close on the leaders, from ahead and a little outside.
+  close: { on: 13, out: 11, up: 1.9, lookOn: -2.5, lookOut: 3, lookUp: 1.6, fov: 22 },
+  // Above and behind, looking down the field: every runner in view.
+  high: { on: -26, out: 5, up: 17, lookOn: 0, lookOut: 4.5, lookUp: 0.5, fov: 28 },
+  // Head-on down a long lens, as they come to the line.
+  headon: { on: 92, out: 6, up: 3.2, lookOn: -4, lookOut: 5, lookUp: 1.5, fov: 6.2 },
+  // Straight down on the field, running up the frame: who is in front or behind, inside or out.
+  overhead: { on: -5, out: 6, up: 44, lookOn: -1, lookOut: 6, lookUp: 0, fov: 34 },
+  // From behind and outside, low: the field going away down the rails.
+  chase: { on: -24, out: 19, up: 3.2, lookOn: 10, lookOut: 5, lookUp: 1.5, fov: 27 },
+};
+
+/** Clods of turf thrown up by the hooves: how many are alive at once, and for how long. */
+const CLODS = 220;
+const CLOD_LIFE = 0.9;
 
 type SceneProps = {
   /**
@@ -153,81 +193,162 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
     let cleanup = () => {};
 
     (async () => {
-      live.current.onProgress?.(6);
-      // The venue's rails and surroundings (public/venue-scenery/tokyo.json), then a breath so
-      // the loading screen paints before the build blocks.
-      const venueCourses = await loadVenueCourses(COURSE.outlineKey);
-      if (disposed) return;
-      live.current.onProgress?.(30);
-      await nextFrame();
+      live.current.onProgress?.(8);
       await nextFrame();
       if (disposed) return;
 
-      // A phone gets the plain picture: no effects pass, a smaller photograph of the ground.
-      const lite = window.matchMedia("(pointer: coarse)").matches;
-      const atmosphere = replayAtmosphere(CONDITIONS);
-      const light = sceneLight(atmosphere);
+      // A phone gets coarser meshes, a smaller shadow map and no effects pass.
+      const lite = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
+      setHorseCoarseness(lite ? 2.3 : 1.6);
+      setJockeyCoarseness(lite ? 2.3 : 1.6);
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      const renderer = new THREE.WebGLRenderer({
+        antialias: lite,
+        powerPreference: "high-performance",
+      });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = light.exposure;
+      // With the effects pass, tone mapping is its last step; without it, the renderer's own.
+      renderer.toneMapping = lite ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.domElement.style.display = "block";
       mount.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      const fog = new THREE.Fog(light.horizon, light.fogNear, light.fogFar);
-      scene.fog = fog;
-      scene.add(
-        new THREE.HemisphereLight(
-          light.hemiSky,
-          light.hemiGround,
-          light.hemiIntensity * (lite ? 1 : SKY_FILL.hemisphere),
-        ),
-      );
-      const sun = new THREE.DirectionalLight(light.sunColor, light.sunIntensity);
-      const sunOffset = light.lightDirection.clone().multiplyScalar(180);
-      sun.castShadow = true;
-      sun.shadow.intensity = light.shadowIntensity;
-      sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
-      sun.shadow.bias = -0.0004;
-      sun.shadow.normalBias = 0.02;
-      Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 400 });
-      scene.add(sun, sun.target);
+      scene.background = new THREE.Color(BACKDROP);
+      scene.fog = new THREE.FogExp2(BACKDROP, 0.012);
 
-      const { track, siblings } = buildVenueTracks(COURSE, "turf", venueCourses);
-      const venue = buildVenue(scene, track, "turf", siblings, {
-        venue: VENUE,
-        card: null,
-        wetness: atmosphere.wetness,
-        scenery: venueCourses.scenery,
-        night: atmosphere.night,
-        photo: true,
-        photoSide: lite ? 2048 : undefined,
+      /* Light: one soft source overhead, a cool rim, and the studio's reflections ----------- */
+
+      const hemisphere = new THREE.HemisphereLight("#cfd6e6", "#0b0c0b", 0.05);
+      // The key: a warm lamp high over the field, soft all the way to its edge, so the turf
+      // falls away into the dark on every side.
+      const key = new THREE.SpotLight("#ffeacc", 6.4, 0, 0.43, 1, 0);
+      key.castShadow = true;
+      key.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
+      key.shadow.camera.near = 8;
+      key.shadow.camera.far = 120;
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.03;
+      // The rim: cool, low, from behind, to draw the horses' outlines out of the dark.
+      const rim = new THREE.DirectionalLight("#a9bcff", 1.5);
+      scene.add(hemisphere, key, key.target, rim, rim.target);
+
+      // The coats and silks reflect the same photo studio the desk scene is lit by.
+      scene.environmentIntensity = 0.5;
+      let envTarget: THREE.WebGLRenderTarget | null = null;
+      const envLoaded = new HDRLoader()
+        .loadAsync(HDRI_URL)
+        .then((hdr) => {
+          if (disposed) return hdr.dispose();
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          envTarget = pmrem.fromEquirectangular(hdr);
+          scene.environment = envTarget.texture;
+          pmrem.dispose();
+          hdr.dispose();
+        })
+        .catch(() => undefined);
+
+      /* The course: a band of turf on the studio floor, and its rails ------------------------- */
+
+      const turfOutline = outlineOf("turf");
+      const track = new CourseTrack(OVAL, null, turfOutline, turfOutline?.width ?? 31);
+      const finishU = track.finishU();
+
+      const textures = { turf: turfTexture(), grain: grainTexture("#8a8a8a"), pole: poleTexture() };
+      textures.grain.repeat.set(3, 3);
+      const set = new THREE.Group();
+      scene.add(set);
+      // The floor of the room: near-black with a low sheen, so the lamp just glances off it.
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(2600, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({
+          color: "#070807",
+          roughness: 0.42,
+          bumpMap: textures.grain,
+          bumpScale: 0.2,
+          envMapIntensity: 0.3,
+        }),
+      );
+      ground.position.copy(track.at(0, 0).position).setY(-0.05);
+      ground.receiveShadow = true;
+      // The course itself: one band of mown turf, crisp at both rails.
+      const turf = new THREE.Mesh(
+        track.ribbon(0, track.width, { segments: 900, uvMetres: 24 }),
+        new THREE.MeshStandardMaterial({
+          map: textures.turf,
+          roughness: 0.92,
+          bumpMap: textures.grain,
+          bumpScale: 0.35,
+          envMapIntensity: 0.12,
+          side: THREE.DoubleSide,
+        }),
+      );
+      turf.receiveShadow = true;
+      set.add(ground, turf);
+
+      // Rails: white, lacquered, on a post every three metres.
+      const lacquer = new THREE.MeshPhysicalMaterial({
+        color: "#dedcd5",
+        roughness: 0.28,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.2,
       });
-      const skyLight = applyAtmosphere(renderer, scene, venue.sky, light, atmosphere, !lite);
-      // Kickback from every hoof, and the grass grown round the field.
-      const effects = new SurfaceEffects(
-        scene,
-        track,
-        "turf",
-        venue.courseMap ?? undefined,
-        atmosphere.wetness,
-        siblings.map((sibling) => sibling.track),
-        venue.scenery?.bare ?? null,
-        venue.sand,
-        venue.photo,
-      );
-      effects.setLight(
-        new THREE.Color(1, 1, 1)
-          .lerp(light.sunColor, 0.35)
-          .multiplyScalar(1 - 0.22 * atmosphere.cloud),
-      );
-      live.current.onProgress?.(55);
+      const RAIL_HEIGHT = 1.05;
+      const upright = new THREE.BoxGeometry(0.07, RAIL_HEIGHT, 0.07);
+      const matrix = new THREE.Matrix4();
+      for (const offset of [-0.4, track.width + 0.4]) {
+        const rail = new THREE.Mesh(track.rail(offset, RAIL_HEIGHT, 720), lacquer);
+        rail.castShadow = true;
+        const count = Math.floor(track.lapLength / 3);
+        const posts = new THREE.InstancedMesh(upright, lacquer, count);
+        for (let i = 0; i < count; i++) {
+          const { position } = track.at(i * 3, offset);
+          posts.setMatrixAt(i, matrix.makeTranslation(position.x, RAIL_HEIGHT / 2, position.z));
+        }
+        posts.frustumCulled = false;
+        set.add(rail, posts);
+      }
 
-      // The horses, one a task, so the loading screen keeps moving.
+      // A banded pole each furlong back from the line, outside the course, and the winning post.
+      const furlongs = Math.floor(track.lapLength / 200) - 1;
+      const poles = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.07, 0.07, 2.6, 10),
+        new THREE.MeshPhysicalMaterial({ map: textures.pole, roughness: 0.4, clearcoat: 0.5 }),
+        furlongs,
+      );
+      for (let i = 0; i < furlongs; i++) {
+        const { position } = track.at(finishU - (i + 1) * 200, track.width + 1.8);
+        poles.setMatrixAt(i, matrix.makeTranslation(position.x, 1.3, position.z));
+      }
+      poles.castShadow = true;
+      poles.frustumCulled = false;
+      set.add(poles);
+      {
+        const line = track.at(finishU, track.width / 2);
+        const stripe = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.4, track.width).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: "#ece8dc", transparent: true, opacity: 0.5 }),
+        );
+        stripe.position.copy(line.position).setY(0.012);
+        stripe.rotation.y = line.heading;
+        const at = track.at(finishU, -2);
+        const winning = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 6.4, 14), lacquer);
+        winning.position.copy(at.position).setY(3.2);
+        winning.castShadow = true;
+        const disc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.6, 0.6, 0.1, 32).rotateZ(Math.PI / 2),
+          new THREE.MeshPhysicalMaterial({ color: "#c3352b", roughness: 0.35, clearcoat: 0.8 }),
+        );
+        disc.position.copy(at.position).setY(6.1);
+        disc.rotation.y = at.heading + Math.PI / 2;
+        set.add(stripe, winning, disc);
+      }
+
+      live.current.onProgress?.(30);
+
+      /* The horses, one a task, so the loading screen keeps moving ---------------------------- */
+
       const figures: HorseFigure[] = [];
       for (const runner of FIELD) {
         await nextFrame();
@@ -241,105 +362,90 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         figure.root.rotation.order = "YXZ";
         scene.add(figure.root);
         figures.push(figure);
-        live.current.onProgress?.(55 + (38 * figures.length) / FIELD.length);
+        live.current.onProgress?.(30 + (55 * figures.length) / FIELD.length);
       }
 
-      const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 9000);
-      const post = new ReplayPost(renderer, scene, camera, {
-        night: atmosphere.night,
-        lite,
-        onEase: (ratio) => {
-          renderer.setPixelRatio(ratio);
-          resize();
-        },
-      });
-
-      // Turf Vision shows the race live, as it does on course: a long-lens shot of the leaders
-      // from the stand side, drawn small every few frames.
-      const screen = venue.screen;
-      const feed =
-        screen && !lite
-          ? (() => {
-              const { width, height } = screen.geometry.parameters;
-              const target = new THREE.WebGLRenderTarget(
-                512,
-                Math.max(48, Math.round((512 * height) / width)),
-                { type: THREE.HalfFloatType },
-              );
-              const idle = screen.material.map;
-              screen.material.map = target.texture;
-              screen.material.needsUpdate = true;
-              return {
-                target,
-                idle,
-                lens: new THREE.PerspectiveCamera(7, width / height, 1, 4000),
-              };
-            })()
-          : null;
-
-      // The aerial shot's trail: a ribbon on the turf behind the field, fading back.
-      const trail = (() => {
+      // Clods of turf from the hooves: points that fly back, fall and fade.
+      const clods = (() => {
         const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute(
-          "position",
-          new THREE.BufferAttribute(new Float32Array((TRAIL + 1) * 2 * 3), 3),
-        );
-        const fade = new Float32Array((TRAIL + 1) * 2 * 3);
-        const index: number[] = [];
-        for (let i = 0; i <= TRAIL; i++) {
-          fade.fill((1 - i / TRAIL) ** 2, i * 6, i * 6 + 6);
-          if (i < TRAIL) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-        }
-        geometry.setAttribute("color", new THREE.BufferAttribute(fade, 3));
-        geometry.setIndex(index);
-        const material = new THREE.MeshBasicMaterial({
-          color: "#ffffff",
-          vertexColors: true,
+        const position = new Float32Array(CLODS * 3);
+        const age = new Float32Array(CLODS).fill(1);
+        geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+        geometry.setAttribute("aAge", new THREE.BufferAttribute(age, 1));
+        const material = new THREE.ShaderMaterial({
           transparent: true,
-          opacity: 0,
           depthWrite: false,
-          fog: false,
-          blending: THREE.AdditiveBlending,
-          side: THREE.DoubleSide,
+          uniforms: { uScale: { value: 1 } },
+          vertexShader: /* glsl */ `
+            attribute float aAge;
+            uniform float uScale;
+            varying float vAge;
+            void main() {
+              vAge = aAge;
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mv;
+              gl_PointSize = min(14.0, uScale * 0.11 / max(0.1, -mv.z));
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            varying float vAge;
+            void main() {
+              float d = length(gl_PointCoord - 0.5) * 2.0;
+              float a = smoothstep(1.0, 0.4, d) * (1.0 - vAge) * step(vAge, 0.999);
+              gl_FragColor = vec4(vec3(0.16, 0.2, 0.1), a);
+            }
+          `,
         });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.frustumCulled = false;
-        mesh.visible = false;
-        mesh.renderOrder = 5;
-        scene.add(mesh);
-        return { geometry, material, mesh };
+        const points = new THREE.Points(geometry, material);
+        points.frustumCulled = false;
+        scene.add(points);
+        return {
+          geometry,
+          material,
+          position,
+          age,
+          velocity: new Float32Array(CLODS * 3),
+          next: 0,
+        };
       })();
 
-      // The course from the air: where its middle is, how far it reaches, which way it lies.
-      const aerial = (() => {
-        const points = Array.from(
-          { length: 120 },
-          (_, i) => track.at((i / 120) * track.lapLength, track.width / 2).position,
-        );
-        const centre = points
-          .reduce((sum, p) => sum.add(p), new THREE.Vector3())
-          .multiplyScalar(1 / points.length);
-        let [xx, zz, xz] = [0, 0, 0];
-        for (const p of points) {
-          xx += (p.x - centre.x) ** 2;
-          zz += (p.z - centre.z) ** 2;
-          xz += (p.x - centre.x) * (p.z - centre.z);
-        }
-        const angle = 0.5 * Math.atan2(2 * xz, xx - zz);
-        const along = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
-        const across = new THREE.Vector3(-along.z, 0, along.x);
-        const reach = Math.max(...points.map((p) => Math.abs(p.clone().sub(centre).dot(along))));
-        // Look from the stand's side of the course, so the home straight is nearest.
-        const home = track.racePoint(COURSE.distance - HOME / 2, COURSE.distance, 0).position;
-        if (home.sub(centre).dot(across) < 0) across.negate();
-        return { centre, along, across, reach };
-      })();
+      /* Lens and effects ---------------------------------------------------------------------- */
+
+      const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 4000);
+      // On a computer: a little bloom on the lacquer, a vignette and grain, as the desk scene
+      // has. A phone draws the scene straight.
+      const post = lite
+        ? null
+        : (() => {
+            const composer = new EffectComposer(renderer, {
+              frameBufferType: THREE.HalfFloatType,
+              multisampling: 4,
+            });
+            composer.addPass(new RenderPass(scene, camera));
+            const noise = new NoiseEffect({ premultiply: true });
+            noise.blendMode.opacity.value = 0.018;
+            composer.addPass(
+              new EffectPass(
+                camera,
+                new BloomEffect({
+                  luminanceThreshold: 1,
+                  luminanceSmoothing: 0.2,
+                  intensity: 0.7,
+                  mipmapBlur: true,
+                }),
+                new VignetteEffect({ offset: 0.28, darkness: 0.72 }),
+                noise,
+                new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }),
+              ),
+            );
+            return { composer };
+          })();
 
       function resize() {
         const width = mount!.clientWidth;
         const height = mount!.clientHeight;
         renderer.setSize(width, height);
-        post.setSize(width, height);
+        post?.composer.setSize(width, height);
         camera.aspect = width / Math.max(1, height);
         camera.updateProjectionMatrix();
       }
@@ -350,8 +456,8 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
       /* The frame loop --------------------------------------------------------------------- */
 
       const state = {
-        // The leader, metres round the course: on the home straight, in front of the stand.
-        u: track.racePoint(COURSE.distance - HOME * 0.62, COURSE.distance, 0).u,
+        // The leader, metres round the course: on the home straight, short of the line.
+        u: finishU - HOME * 0.62,
         t: 0,
         position: new THREE.Vector3(),
         look: new THREE.Vector3(),
@@ -359,25 +465,19 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         frames: 0,
       };
       const clock = new THREE.Clock();
-      const UP = new THREE.Vector3(0, 1, 0);
       const scratch = {
         a: new THREE.Vector3(),
         b: new THREE.Vector3(),
         c: new THREE.Vector3(),
         d: new THREE.Vector3(),
       };
-      const forward = new THREE.Vector3();
-      const field: THREE.Vector3[] = [];
       let frameId = 0;
 
       /** A point at u, `out` metres from the inner rail and `up` above the turf there. */
       const place = (u: number, out: number, up: number, target: THREE.Vector3) => {
-        // On the course the track gives the true surface; off it, step out from the rail.
-        const onCourse = out >= 0 && out <= track.width;
-        const base = track.at(u, onCourse ? out : 0);
-        target.copy(base.position);
-        if (!onCourse) target.addScaledVector(track.outward(base.heading), out);
-        target.y = base.position.y + up;
+        const base = track.at(u, 0);
+        target.copy(base.position).addScaledVector(track.outward(base.heading), out);
+        target.y = up;
       };
 
       const tick = () => {
@@ -399,9 +499,7 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         const late = smooth(clamp01(position - 3));
 
         /* Horses ---------------------------------------------------------------------------- */
-        field.length = 0;
         let middle = 0;
-        let leadHeading = 0;
         FIELD.forEach((runner, i) => {
           const figure = figures[i];
           // Each runner drifts a little in its place, so the field breathes.
@@ -418,12 +516,8 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           const here = track.at(u, lane);
           const ahead = track.at(u + 6, lane);
           figure.root.position.copy(here.position);
-          // Nose up on a climb; leant into the bend by what balances it at racing speed.
-          figure.root.rotation.set(
-            -Math.atan((ahead.position.y - here.position.y) / 6),
-            here.heading,
-            0,
-          );
+          figure.root.rotation.set(0, here.heading, 0);
+          // Leant into the bend by what balances it at racing speed.
           const turn = Math.atan2(
             Math.sin(ahead.heading - here.heading),
             Math.cos(ahead.heading - here.heading),
@@ -434,18 +528,41 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           );
           // The leaders are driven once they turn for home; the rest sit.
           const ride = late > 0.5 ? (runner.late.gap < 3.5 ? "whip" : "push") : "sit";
-          const stride = 1 + (late > 0.5 ? 0.04 : 0) + sway * 0.015;
-          figure.update(dt, stride, ride);
-          for (const hoof of figure.takeStrikes()) effects.strike(hoof, here.heading, stride);
-          field.push(figure.root.position);
-          if (i === 0) leadHeading = here.heading;
+          figure.update(dt, 1 + (late > 0.5 ? 0.04 : 0) + sway * 0.015, ride);
+          for (const hoof of figure.takeStrikes()) {
+            const k = clods.next;
+            clods.next = (k + 1) % CLODS;
+            clods.position.set([hoof.x, 0.08, hoof.z], k * 3);
+            const back = 2 + Math.random() * 3;
+            const side = (Math.random() - 0.5) * 1.8;
+            clods.velocity.set(
+              [
+                -Math.sin(here.heading) * back + Math.cos(here.heading) * side,
+                1.4 + Math.random() * 2.2,
+                -Math.cos(here.heading) * back - Math.sin(here.heading) * side,
+              ],
+              k * 3,
+            );
+            clods.age[k] = 0;
+          }
         });
         const centreU = state.u - middle;
+        for (let k = 0; k < CLODS; k++) {
+          if (clods.age[k] >= 1) continue;
+          clods.age[k] = Math.min(1, clods.age[k] + dt / CLOD_LIFE);
+          clods.velocity[k * 3 + 1] -= 9.8 * dt;
+          for (let axis = 0; axis < 3; axis++) {
+            clods.position[k * 3 + axis] += clods.velocity[k * 3 + axis] * dt;
+          }
+          if (clods.position[k * 3 + 1] < 0.03) clods.age[k] = 1;
+        }
+        clods.geometry.attributes.position.needsUpdate = true;
+        clods.geometry.attributes.aAge.needsUpdate = true;
 
         /* Camera ---------------------------------------------------------------------------- */
         const aspect = camera.aspect;
         // A narrower frame still has to fit the field's width: stand a little further back, and
-        // open the lens for the rest (standing far back would put the camera in the stand).
+        // open the lens for the rest.
         const need = Math.max(1, 1.55 / aspect);
         const reach = Math.min(1.25, need);
         const widen = (fov: number) =>
@@ -456,20 +573,6 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
             ),
           );
         const pose = (shot: Shot, eye: THREE.Vector3, look: THREE.Vector3) => {
-          if (shot.kind === "loop") {
-            // Across the course on a wide frame; along it on an upright one, so it runs up the
-            // screen. High enough either way to hold the whole lap.
-            const upright = aspect < 0.9;
-            look.copy(aerial.centre);
-            eye
-              .copy(aerial.centre)
-              .addScaledVector(
-                upright ? aerial.along : aerial.across,
-                aerial.reach * (upright ? 1.7 : 1.45),
-              )
-              .addScaledVector(UP, aerial.reach * (upright ? 1.3 : 1.5));
-            return upright ? 50 : widen(shot.fov);
-          }
           place(centreU + shot.lookOn, shot.lookOut, shot.lookUp, look);
           place(centreU + shot.on, shot.out, shot.up, eye);
           // Scale the stand-off from the look point, keeping the angle.
@@ -502,60 +605,29 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
           camera.fov = fov;
           camera.updateProjectionMatrix();
         }
-        venue.updateOcclusion(camera.position, state.look);
 
-        // From the air the haze is pushed back, so the whole course reads.
-        const lift = smooth(clamp01((camera.position.y - state.look.y - 60) / 300));
-        fog.near = light.fogNear + 1400 * lift;
-        fog.far = light.fogFar + 4000 * lift;
-        // Numbers float over the runners, except in close, where the saddle cloths carry them.
+        // Numbers float over the runners only in the shots from above; lower down the saddle cloths
+        // carry them, and the picture stays clean.
         for (const figure of figures) {
-          figure.showLabel(figure.root.position.distanceTo(camera.position) > 21);
+          figure.showLabel(camera.position.y > 12);
         }
-        // And from the air, the turf the field has just covered is lit behind it.
-        trail.material.opacity = 0.6 * lift;
-        trail.mesh.visible = lift > 0.01;
-        if (trail.mesh.visible) {
-          const positions = trail.geometry.attributes.position as THREE.BufferAttribute;
-          for (let i = 0; i <= TRAIL; i++) {
-            const u = state.u + 4 - i * (TRAIL_LENGTH / TRAIL);
-            const inner = track.at(u, 2).position;
-            positions.setXYZ(i * 2, inner.x, inner.y + 0.12, inner.z);
-            const outer = track.at(u, track.width - 2).position;
-            positions.setXYZ(i * 2 + 1, outer.x, outer.y + 0.12, outer.z);
-          }
-          positions.needsUpdate = true;
-        }
-
-        /* Light, effects, the big screen ------------------------------------------------------ */
-        const centre = track.at(centreU, track.width / 4).position;
-        sun.position.copy(centre).add(sunOffset);
-        sun.target.position.copy(centre);
-        const pixelsPerMetre =
+        /* The key rides over the field, so its pool and its shadows stay on the horses. */
+        const centre = track.at(centreU, track.width / 4);
+        const ahead = scratch.c.set(Math.sin(centre.heading), 0, Math.cos(centre.heading));
+        key.target.position.copy(centre.position);
+        key.position
+          .copy(centre.position)
+          .addScaledVector(ahead, 9)
+          .addScaledVector(track.outward(centre.heading), 5)
+          .setY(46);
+        rim.target.position.copy(centre.position);
+        rim.position.copy(centre.position).addScaledVector(ahead, -60).setY(13);
+        clods.material.uniforms.uScale.value =
           renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-        effects.update(dt, pixelsPerMetre, state.u, field, clock.elapsedTime);
-        venue.sky.dome.uniforms.time.value = clock.elapsedTime;
 
+        if (post) post.composer.render(dt);
+        else renderer.render(scene, camera);
         state.frames += 1;
-        if (screen && feed && post.affordable && state.frames % 6 === 0) {
-          forward.set(Math.sin(leadHeading), 0, Math.cos(leadHeading));
-          feed.lens.position
-            .copy(centre)
-            .addScaledVector(track.outward(leadHeading), 46)
-            .addScaledVector(forward, 10)
-            .setY(centre.y + 4.5);
-          feed.lens.lookAt(centre.x + forward.x * 3, centre.y + 1.3, centre.z + forward.z * 3);
-          // The screen cannot show itself, and the shadows are already drawn for this frame.
-          screen.visible = false;
-          renderer.shadowMap.autoUpdate = false;
-          renderer.setRenderTarget(feed.target);
-          renderer.render(scene, feed.lens);
-          renderer.setRenderTarget(null);
-          renderer.shadowMap.autoUpdate = true;
-          screen.visible = true;
-        }
-
-        post.render(elapsed);
         // Shaders compile on the first frames: reveal once a few have drawn.
         if (state.frames === 4) {
           live.current.onProgress?.(100);
@@ -567,22 +639,29 @@ export default function RaceScene({ progress, running, onProgress, onReady }: Sc
         cancelAnimationFrame(frameId);
         observer.disconnect();
         figures.forEach((figure) => figure.dispose());
-        effects.dispose();
-        post.dispose();
-        feed?.target.dispose();
-        feed?.idle?.dispose();
-        trail.geometry.dispose();
-        trail.material.dispose();
-        skyLight.dispose();
-        disposeScene(scene);
+        scene.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          mesh.geometry?.dispose();
+          for (const material of ([] as THREE.Material[]).concat(mesh.material ?? [])) {
+            material.dispose();
+          }
+        });
+        Object.values(textures).forEach((texture) => texture.dispose());
+        envTarget?.dispose();
+        post?.composer.dispose();
+        // Out of the page before the context goes, so the loss is not mistaken for a failure.
+        renderer.domElement.remove();
         renderer.dispose();
         renderer.forceContextLoss();
-        renderer.domElement.remove();
       };
       if (disposed) {
         cleanup();
         return;
       }
+      // Wait for the studio's reflections, but not for long: the horses are flat without them.
+      await Promise.race([envLoaded, new Promise((resolve) => window.setTimeout(resolve, 4000))]);
+      if (disposed) return;
+      live.current.onProgress?.(92);
       clock.getDelta();
       tick();
     })();

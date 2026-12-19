@@ -33,7 +33,7 @@ const LAST = STOPS.length - 1;
 const STEP = 1 / LAST;
 
 /**
- * The whole first view, as one continuous scroll: Tokyo Racecourse seen from the infield, then one
+ * The whole first view, as one continuous scroll: a field of horses under one lamp in a dark studio, then one
  * camera position for each step a race takes through KeibaGo, and back out for the closing line.
  * The field never stops running; the scroll only moves the camera and the notes beside it.
  */
@@ -109,7 +109,7 @@ export function RaceView() {
           </div>
         )}
 
-        {/* A soft dark fade at the top, so the headline reads over the stand and sky. */}
+        {/* A soft dark fade at the top, so the headline reads over the dark above the field. */}
         <motion.div
           style={{ opacity: headlineOpacity }}
           className="pointer-events-none absolute inset-x-0 top-0 h-[66vh] bg-linear-to-b from-[#04060A]/95 via-[#04060A]/80 to-transparent"
@@ -202,9 +202,9 @@ export function RaceView() {
           </a>
         </motion.div>
 
-        {/* Where the venue's map data and photograph come from, as the product credits them. */}
+        {/* The course's rail line is drawn from OpenStreetMap data. */}
         <p className="pointer-events-none absolute right-4 bottom-3 font-mono text-[9px] tracking-[0.08em] text-white/55 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)] md:right-6">
-          © OpenStreetMap · Photo and elevation: GSI Japan
+          Course outline © OpenStreetMap
         </p>
 
         {/* The step in focus: number, title and its story bottom-left. */}

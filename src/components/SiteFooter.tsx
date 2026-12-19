@@ -27,25 +27,27 @@ export function SiteFooter() {
               </a>
             )}
           </div>
-          <ul className="flex flex-col gap-3 text-sm md:items-end">
-            {links.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 transition hover:text-white"
-                >
-                  {link.label}
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
-                    strokeWidth={1.75}
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
+          {links.length > 0 && (
+            <ul className="flex flex-col gap-3 text-sm md:items-end">
+              {links.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 transition hover:text-white"
+                  >
+                    {link.label}
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="size-[14px] shrink-0 opacity-70 transition group-hover:opacity-100"
+                      strokeWidth={1.75}
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
           <span>

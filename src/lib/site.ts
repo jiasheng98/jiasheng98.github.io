@@ -9,8 +9,6 @@ export const site = {
     "Jia Sheng Yeap designs digital products and builds them, from interface to production code.",
   // Shown in the footer; empty hrefs are hidden. TODO: add your profiles.
   links: [
-    { label: "GPTChart.ai", href: "https://gptchart.ai" },
-    { label: "KeibaGo.ai", href: "https://keibago.ai" },
     { label: "LinkedIn", href: "" },
     { label: "GitHub", href: "" },
   ] as { label: string; href: string }[],

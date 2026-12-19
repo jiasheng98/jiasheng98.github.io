@@ -235,7 +235,7 @@ export function RaceView() {
             Design &amp; engineering
           </p>
           <p className="mx-auto mt-4 max-w-[22ch] bg-linear-to-b from-white to-neutral-400 bg-clip-text pb-[0.14em] font-[family-name:var(--font-faculty)] text-[clamp(28px,3.6vw,52px)] leading-[1.06] font-normal tracking-[-0.03em] text-transparent">
-            Every call, checked against the result.
+            From race card to placed bet.
           </p>
           <a
             href="#case-study"

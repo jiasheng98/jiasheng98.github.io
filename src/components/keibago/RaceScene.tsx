@@ -58,6 +58,15 @@ const OVAL = {
 
 const LENGTH = 2.4; // one length (馬身)
 const PACE = 16.0; // m/s, the product's dirt pace
+/** Full strength of the key lamp, the rim light and the studio's reflections. */
+const KEY = 6.4;
+const RIM = 1.1;
+const STUDIO = 0.5;
+/**
+ * Which way the studio faces relative to the way the field is running (radians). Chosen so that
+ * none of its windows mirrors off the wet dirt into any of the shots.
+ */
+const STUDIO_TURN = (4 * Math.PI) / 3;
 const BACKDROP = "#0A0908"; // the site's own near-black: the studio has no walls
 const HDRI_URL = "/scene/hdri/brown_photostudio_02_1k.hdr"; // the same studio as the desk scene
 
@@ -204,6 +213,11 @@ type Shot = {
   lookOut: number;
   lookUp: number;
   fov: number;
+  /**
+   * How bright the lamps are for this shot, as a share of full (default 1). A camera in close,
+   * or one looking across the wet dirt at a low angle, sees the same light much brighter.
+   */
+  light?: number;
 };
 
 const SHOTS: Record<(typeof STOPS)[number]["shot"], Shot> = {
@@ -211,9 +225,9 @@ const SHOTS: Record<(typeof STOPS)[number]["shot"], Shot> = {
   // is photographed.
   wide: { on: 15, out: -12, up: 8.5, lookOn: -2.5, lookOut: 7, lookUp: 0.9, fov: 30 },
   // The broadcast pan: a long lens from outside, over the outer rail.
-  side: { on: 3, out: 46, up: 4.4, lookOn: -1, lookOut: 6, lookUp: 1.5, fov: 19 },
+  side: { on: 3, out: 46, up: 4.4, lookOn: -1, lookOut: 6, lookUp: 1.5, fov: 19, light: 0.6 },
   // In close on the leaders, from ahead and a little outside.
-  close: { on: 13, out: 11, up: 1.9, lookOn: -2.5, lookOut: 3, lookUp: 1.6, fov: 22 },
+  close: { on: 13, out: 11, up: 1.9, lookOn: -2.5, lookOut: 3, lookUp: 1.6, fov: 22, light: 0.62 },
   // Above and behind, looking down the field: every runner in view.
   high: { on: -26, out: 5, up: 17, lookOn: 0, lookOut: 4.5, lookUp: 0.5, fov: 28 },
   // Head-on down a long lens, as they come to the line.
@@ -292,7 +306,7 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
       const hemisphere = new THREE.HemisphereLight("#cfd6e6", "#0b0c0b", 0.05);
       // The key: a warm lamp high over the field, soft all the way to its edge, so the turf
       // falls away into the dark on every side.
-      const key = new THREE.SpotLight("#ffeacc", 6.4, 0, 0.43, 1, 0);
+      const key = new THREE.SpotLight("#ffeacc", KEY, 0, 0.43, 1, 0);
       key.castShadow = true;
       key.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
       key.shadow.camera.near = 8;
@@ -301,11 +315,11 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
       key.shadow.normalBias = 0.03;
       // The rim: cool, from behind and to one side, to draw the horses' outlines out of the dark.
       // Kept off the line of the course, so the wet dirt never mirrors it straight into a lens.
-      const rim = new THREE.DirectionalLight("#a9bcff", 1.1);
+      const rim = new THREE.DirectionalLight("#a9bcff", RIM);
       scene.add(hemisphere, key, key.target, rim, rim.target);
 
       // The coats and silks reflect the same photo studio the desk scene is lit by.
-      scene.environmentIntensity = 0.5;
+      scene.environmentIntensity = STUDIO;
       let envTarget: THREE.WebGLRenderTarget | null = null;
       const envLoaded = new HDRLoader()
         .loadAsync(HDRI_URL)
@@ -682,6 +696,13 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
         camera.position.copy(state.position);
         camera.lookAt(state.look);
         const fov = fovA + (fovB - fovA) * blend;
+        // The lamps come down for the shots that would otherwise burn out.
+        const lightA = SHOTS[STOPS[index].shot].light ?? 1;
+        const lightB = SHOTS[STOPS[index + 1].shot].light ?? 1;
+        const level = lightA + (lightB - lightA) * blend;
+        key.intensity = KEY * level;
+        rim.intensity = RIM * level;
+        scene.environmentIntensity = STUDIO * level;
         if (Math.abs(camera.fov - fov) > 0.01) {
           camera.fov = fov;
           camera.updateProjectionMatrix();
@@ -754,6 +775,9 @@ export default function RaceScene({ progress, running, onProgress, onReady, mark
         /* The key rides over the field, so its pool and its shadows stay on the horses. */
         const centre = track.at(centreU, track.width / 4);
         const ahead = scratch.c.set(Math.sin(centre.heading), 0, Math.cos(centre.heading));
+        // The studio turns with the field: its reflections in the coats and the wet dirt are the
+        // same wherever on the course the horses are, instead of flaring on one side of the lap.
+        scene.environmentRotation.y = centre.heading + STUDIO_TURN;
         key.target.position.copy(centre.position);
         key.position
           .copy(centre.position)

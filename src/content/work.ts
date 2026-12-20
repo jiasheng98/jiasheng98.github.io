@@ -17,7 +17,8 @@ export type WorkStudy = {
   hero: Shot;
   brief: Section & { body: string; facts: { k: string; v: string }[] };
   work: Section & { shots: Captioned[] };
-  mobile: Section & { body: string; shots: Captioned[] };
+  /** Phone screens by default; `desktop` shows a second set of desktop screens instead. */
+  mobile: Section & { body: string; shots: Captioned[]; desktop?: boolean };
   role: Section & { items: { t: string; b: string }[]; tools: string };
 };
 
@@ -214,5 +215,108 @@ export const ttracing: WorkStudy = {
       },
     ],
     tools: "Adobe XD, Photoshop, Illustrator, After Effects, Shopify Liquid",
+  },
+};
+
+const CP = "/work/continuity";
+
+/**
+ * EPAM client work, kept anonymous under NDA: no client or product names. Screens are from the
+ * project's own front end, with names and logos removed and sample data in place.
+ */
+export const continuity: WorkStudy = {
+  kicker: "EPAM Systems · Tokyo · 2026",
+  title: "A disaster plan you finish, with AI beside you.",
+  summary:
+    "An AI-assisted business-continuity planner for the small-business customers of a Japanese life insurer. In a two-person UX team, I designed the product and wrote its front end, ready to hand over to the client. The client stays anonymous.",
+  meta: [
+    { k: "Role", v: "UX Designer / Design Engineer" },
+    { k: "Timeline", v: "Jul – Nov 2026" },
+    { k: "Platform", v: "Desktop web, in Japanese" },
+  ],
+  hero: {
+    src: `${CP}/home.webp`,
+    alt: "The planner's home screen: progress at 50%, the company's statement, and the plan's steps with their status",
+    w: 1920,
+    h: 1200,
+  },
+  brief: {
+    id: "brief",
+    label: "Brief",
+    title: "The brief",
+    takeaway: "Turn a long, technical plan into steps a small business can finish.",
+    body: "The client offers business-continuity planning (BCP) to its small-business customers in a mobile app. This project brought it to the desktop: a company builds its plan step by step, and an AI assistant researches the business and drafts the hard parts.",
+    facts: [
+      { k: "Who", v: "Owners and managers of small businesses" },
+      { k: "Need", v: "A plan they can finish and keep up to date" },
+      { k: "Client", v: "A Japanese life insurer (name withheld)" },
+    ],
+  },
+  work: {
+    id: "work",
+    label: "Work",
+    title: "What I designed",
+    takeaway: "Each step becomes a few small decisions, with the AI one click away.",
+    shots: [
+      {
+        src: `${CP}/core-business.webp`,
+        alt: "Choosing the core business: two AI-proposed candidates with editable descriptions, and the AI assistant panel",
+        w: 1920,
+        h: 1200,
+        caption: "AI proposes the core business; you pick and edit",
+      },
+      {
+        src: `${CP}/continuity.webp`,
+        alt: "The continuity check: five themes, three steps each, a drafted response plan and the resources it needs, beside the AI assistant",
+        w: 1920,
+        h: 1200,
+        caption: "Five themes, three steps each, the assistant beside you",
+      },
+    ],
+  },
+  mobile: {
+    id: "score",
+    label: "Score",
+    title: "Readiness",
+    takeaway: "19 questions in six areas become a score, then a list of actions.",
+    body: "Answers feed a readiness score across six areas. The measures page shows where the company stands now, where it would be with each measure in place, and lets the team give every measure an owner and a date.",
+    desktop: true,
+    shots: [
+      {
+        src: `${CP}/readiness.webp`,
+        alt: "The readiness check: numbered yes/no questions grouped by area, with an answered count",
+        w: 1920,
+        h: 1200,
+        caption: "19 questions, one area at a time",
+      },
+      {
+        src: `${CP}/measures.webp`,
+        alt: "Recommended measures with owner and deadline fields, beside a radar chart of the readiness score now and after the measures",
+        w: 1920,
+        h: 1200,
+        caption: "Score now, and after the measures",
+      },
+    ],
+  },
+  role: {
+    id: "role",
+    label: "Role",
+    title: "What I did",
+    takeaway: "Design and front end, built to hand over.",
+    items: [
+      {
+        t: "Designed the product",
+        b: "Flows and screens for company info, the continuity check, stockpile, funding, readiness, core business and version history, plus a line-art illustration system.",
+      },
+      {
+        t: "Designed the AI patterns",
+        b: "How the assistant shows that it is researching, and drafts that stream in as they are written, so people can see its working.",
+      },
+      {
+        t: "Wrote the front end",
+        b: "A monorepo with the app, a UI package, design tokens and Storybook, structured for the client's team to take over.",
+      },
+    ],
+    tools: "Figma, Next.js, Tailwind CSS, design tokens, Storybook, GSAP",
   },
 };

@@ -4,8 +4,8 @@ import { CaseStudyNav } from "./CaseStudyNav";
 import { Block, Caption, Frame, Label, type Section, sectionNumber } from "./parts";
 
 /**
- * A client or employer case study (Steelcase, TTRacing): overview, then brief → work → mobile →
- * role, in the same blocks and type as the product case studies, without a 3D scene above it.
+ * A client or employer case study (Steelcase, TTRacing, the EPAM continuity planner): overview, then brief → work → mobile
+ * (or a second set of desktop screens) → role, in the same blocks and type as the product case studies, without a 3D scene above it.
  */
 export function WorkCaseStudy({ study }: { study: WorkStudy }) {
   const { brief, work, mobile, role } = study;
@@ -73,17 +73,43 @@ export function WorkCaseStudy({ study }: { study: WorkStudy }) {
             </div>
           </Block>
 
-          <Block s={mobile} n={num(mobile)}>
-            <p className="max-w-[60ch] text-base leading-relaxed text-neutral-400">{mobile.body}</p>
-            <div className="mt-8 grid grid-cols-2 gap-4">
-              {mobile.shots.map((shot) => (
-                <figure key={shot.src}>
-                  <Frame shot={shot} sizes="(min-width: 1024px) 330px, 50vw" ratio="9/16" contain />
-                  <Caption>{shot.caption}</Caption>
-                </figure>
-              ))}
-            </div>
-          </Block>
+          {mobile.desktop ? (
+            <Block s={mobile} n={num(mobile)} wide>
+              <p className="max-w-[60ch] text-base leading-relaxed text-neutral-400">
+                {mobile.body}
+              </p>
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {mobile.shots.map((shot) => (
+                  <figure key={shot.src}>
+                    <Frame
+                      shot={shot}
+                      sizes="(min-width: 1240px) 580px, (min-width: 768px) 50vw, 100vw"
+                    />
+                    <Caption>{shot.caption}</Caption>
+                  </figure>
+                ))}
+              </div>
+            </Block>
+          ) : (
+            <Block s={mobile} n={num(mobile)}>
+              <p className="max-w-[60ch] text-base leading-relaxed text-neutral-400">
+                {mobile.body}
+              </p>
+              <div className="mt-8 grid grid-cols-2 gap-4">
+                {mobile.shots.map((shot) => (
+                  <figure key={shot.src}>
+                    <Frame
+                      shot={shot}
+                      sizes="(min-width: 1024px) 330px, 50vw"
+                      ratio="9/16"
+                      contain
+                    />
+                    <Caption>{shot.caption}</Caption>
+                  </figure>
+                ))}
+              </div>
+            </Block>
+          )}
 
           <Block s={role} n={num(role)}>
             <ol className="space-y-6">

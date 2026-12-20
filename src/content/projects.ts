@@ -46,6 +46,17 @@ export const projects: Project[] = [
     scene: { kind: "race", rest: 0, hover: -1 },
   },
   {
+    slug: "continuity-planner",
+    title: "AI Continuity Planner",
+    tagline: "A disaster plan you finish, with AI beside you.",
+    year: "2026",
+    href: "/work/continuity-planner/",
+    image: {
+      src: "/work/continuity/tile.webp",
+      alt: "Two screens of the continuity planner: the home screen with plan progress, and AI-proposed core businesses beside the assistant.",
+    },
+  },
+  {
     slug: "steelcase",
     title: "Steelcase",
     tagline: "One store, five markets.",

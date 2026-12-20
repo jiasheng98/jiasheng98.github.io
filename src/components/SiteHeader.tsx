@@ -56,6 +56,20 @@ export function SiteHeader({ external }: { external?: { label: string; href: str
               />
             </a>
           )}
+          <Link
+            href="/#about"
+            className="hidden rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white sm:inline-flex"
+          >
+            About
+          </Link>
+          <a
+            href={site.resume}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden rounded-full px-3 py-1.5 text-neutral-300 transition hover:bg-white/5 hover:text-white sm:inline-flex"
+          >
+            Resume
+          </a>
           {site.email && (
             <a
               href={`mailto:${site.email}`}

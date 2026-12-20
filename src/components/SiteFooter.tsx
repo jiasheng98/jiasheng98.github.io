@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 
 /** Closing footer: a quiet sign-off, contact, links, and a way back up. */
 export function SiteFooter() {
-  const links = site.links.filter((link) => link.href);
+  const links = [...site.links.filter((link) => link.href), { label: "Resume", href: site.resume }];
   return (
     <footer className="relative border-t border-white/10 bg-[#08090B] text-neutral-500">
       <div className="px-6 pt-16 pb-10 md:px-12">

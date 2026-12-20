@@ -32,7 +32,7 @@ export function SiteHeader({ external }: { external?: { label: string; href: str
             height={32}
             className="h-8 w-8 rounded-full ring-1 ring-white/15"
           />
-          <span className="font-[family-name:var(--font-faculty)] text-[15px] tracking-tight text-white">
+          <span className="font-[family-name:var(--font-faculty)] text-[15px] tracking-tight whitespace-nowrap text-white">
             {site.name}
           </span>
           <span aria-hidden="true" className="hidden h-3 w-px bg-white/20 sm:block" />
@@ -73,7 +73,7 @@ export function SiteHeader({ external }: { external?: { label: string; href: str
           {site.email && (
             <a
               href={`mailto:${site.email}`}
-              className="rounded-full bg-white/10 px-4 py-1.5 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/15"
+              className="rounded-full bg-white/10 px-4 py-1.5 whitespace-nowrap text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/15"
             >
               Get in touch
             </a>

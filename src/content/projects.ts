@@ -45,4 +45,26 @@ export const projects: Project[] = [
     // Rest on the wide shot of the field; on hover the camera eases in a little closer.
     scene: { kind: "race", rest: 0, hover: -1 },
   },
+  {
+    slug: "steelcase",
+    title: "Steelcase",
+    tagline: "One store, five markets.",
+    year: "2022",
+    href: "/work/steelcase/",
+    image: {
+      src: "/work/steelcase/tile.webp",
+      alt: "Two black Steelcase chairs under the Steelcase × League of Legends Japan League logo.",
+    },
+  },
+  {
+    slug: "ttracing",
+    title: "TTRacing",
+    tagline: "A gaming-chair brand, from logo to checkout.",
+    year: "2021",
+    href: "/work/ttracing/",
+    image: {
+      src: "/work/ttracing/tile.webp",
+      alt: "Mesh office chairs in red, green, white and blue on a grey studio floor.",
+    },
+  },
 ];

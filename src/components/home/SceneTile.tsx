@@ -7,9 +7,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useContextLost } from "@/components/scroll-scene/hooks";
 
+import type { StudioKind } from "./StudioScene";
+
 // WebGL only exists in the browser.
 const DeskScene = dynamic(() => import("@/components/exploded/Scene"), { ssr: false });
 const RaceScene = dynamic(() => import("@/components/keibago/RaceScene"), { ssr: false });
+const StudioScene = dynamic(() => import("./StudioScene"), { ssr: false });
 
 /**
  * A project's 3D scene, live, inside a homepage tile: the same scene and camera as its case
@@ -33,7 +36,7 @@ export function SceneTile({
   onProgress,
   onReady,
 }: {
-  kind: "desk" | "race";
+  kind: "desk" | "race" | StudioKind;
   /** Whether the scene may run now. A phone runs one tile's scene at a time. */
   enabled: boolean;
   /** Scene progress for the resting view, and for the hovered close-up. */
@@ -107,7 +110,15 @@ export function SceneTile({
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out ${ready ? "opacity-100" : "opacity-0"}`}
       >
-        {!live ? null : kind === "race" ? (
+        {!live ? null : kind !== "desk" && kind !== "race" ? (
+          <StudioScene
+            kind={kind}
+            progress={progress}
+            running={onScreen}
+            onProgress={onProgress}
+            onReady={handleReady}
+          />
+        ) : kind === "race" ? (
           <RaceScene
             progress={progress}
             running={onScreen}

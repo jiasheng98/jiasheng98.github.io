@@ -13,9 +13,14 @@ export type Project = {
   image: { src: string; alt: string };
   /**
    * Optional live 3D scene for the tile: which scene, the progress it rests on and the one it
-   * moves to while hovered. `desk` is GPTChart.ai's desk, `race` KeibaGo.ai's race in a studio.
+   * moves to while hovered. `desk` is GPTChart.ai's desk, `race` KeibaGo.ai's race in a studio;
+   * the rest are the studio scenes in home/StudioScene.
    */
-  scene?: { kind: "desk" | "race"; rest: number; hover: number };
+  scene?: {
+    kind: "desk" | "race" | "showroom" | "battlestation" | "flatlay";
+    rest: number;
+    hover: number;
+  };
 };
 
 export const projects: Project[] = [
@@ -53,8 +58,9 @@ export const projects: Project[] = [
     href: "/work/continuity-planner/",
     image: {
       src: "/work/continuity/tile.webp",
-      alt: "A laptop on a dark desk showing the continuity planner: AI-proposed core businesses beside the assistant.",
+      alt: "Looking down on a pale oak desk in morning light through blinds: a tablet open on the continuity plan, a yellow disaster helmet, a torch, a checklist notebook and coffee.",
     },
+    scene: { kind: "flatlay", rest: 0, hover: 1 },
   },
   {
     slug: "steelcase",
@@ -64,8 +70,9 @@ export const projects: Project[] = [
     href: "/work/steelcase/",
     image: {
       src: "/work/steelcase/tile.webp",
-      alt: "A laptop and a phone on a dark desk under one lamp, showing the Steelcase store: the Karman chair spotlight and the gaming page.",
+      alt: "A task chair with a knit back turning on a lit plinth in a dark showroom, beside a tall screen showing the Steelcase store.",
     },
+    scene: { kind: "showroom", rest: 0, hover: 1 },
   },
   {
     slug: "ttracing",
@@ -75,7 +82,8 @@ export const projects: Project[] = [
     href: "/work/ttracing/",
     image: {
       src: "/work/ttracing/tile.webp",
-      alt: "A laptop and a phone on a dark desk under one lamp, showing the TTRacing store: a product page with fabric and edition choices, and the homepage.",
+      alt: "Over the shoulder of a black and red racing chair, a curved monitor showing the TTRacing store on a desk lit red from beneath.",
     },
+    scene: { kind: "battlestation", rest: 0, hover: 1 },
   },
 ];

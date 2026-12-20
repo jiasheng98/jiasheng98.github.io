@@ -53,7 +53,7 @@ export const projects: Project[] = [
     href: "/work/steelcase/",
     image: {
       src: "/work/steelcase/tile.webp",
-      alt: "Two black Steelcase chairs under the Steelcase × League of Legends Japan League logo.",
+      alt: "The Steelcase store on a laptop and a phone: the Karman chair spotlight and the gaming page.",
     },
   },
   {
@@ -64,7 +64,7 @@ export const projects: Project[] = [
     href: "/work/ttracing/",
     image: {
       src: "/work/ttracing/tile.webp",
-      alt: "Mesh office chairs in red, green, white and blue on a grey studio floor.",
+      alt: "The TTRacing store on a laptop and a phone: a product page with fabric and edition choices, and the homepage.",
     },
   },
 ];

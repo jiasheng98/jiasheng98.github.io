@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Line, RoundedBox, useGLTF, useProgress, useTexture } from "@react-three/drei";
+import { Environment, Line, RoundedBox, useGLTF, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
@@ -14,6 +14,8 @@ import type { MotionValue } from "motion/react";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+import { useLoading } from "@/components/scroll-scene/loading";
 
 import { LAYERS, PLANE_H, PLANE_W } from "./layers";
 import versions from "./texture-versions.json";
@@ -185,7 +187,7 @@ export default function Scene({
 
 /** Reports the asset loaders' progress (textures, models, the HDRI) as it changes. */
 function LoadReporter({ onProgress }: { onProgress?: (percent: number) => void }) {
-  const percent = useProgress((s) => s.progress);
+  const { progress: percent } = useLoading();
   useEffect(() => onProgress?.(percent), [percent, onProgress]);
   return null;
 }
@@ -195,7 +197,7 @@ function LoadReporter({ onProgress }: { onProgress?: (percent: number) => void }
  * a few frames draw (shaders compile on the first), so the reveal doesn't stutter.
  */
 function Ready({ onReady }: { onReady?: () => void }) {
-  const loading = useProgress((s) => s.active);
+  const { active: loading } = useLoading();
   useEffect(() => {
     if (loading || !onReady) return;
     let frame = requestAnimationFrame(() => {

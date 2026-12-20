@@ -70,7 +70,7 @@ export const projects: Project[] = [
     href: "/work/steelcase/",
     image: {
       src: "/work/steelcase/tile.webp",
-      alt: "A task chair with a knit back turning on a lit plinth in a dark showroom, beside a tall screen showing the Steelcase store.",
+      alt: "Five task chairs with knit backs in a row on a showroom floor, one for each market, each under its own pendant, before a walnut wall and a screen showing the Steelcase store.",
     },
     scene: { kind: "showroom", rest: 0, hover: 1 },
   },
@@ -82,7 +82,7 @@ export const projects: Project[] = [
     href: "/work/ttracing/",
     image: {
       src: "/work/ttracing/tile.webp",
-      alt: "Over the shoulder of a black and red racing chair, a curved monitor showing the TTRacing store on a desk lit red from beneath.",
+      alt: "Over the shoulder of a black and red racing chair in a gaming room at night: a curved monitor and a portrait one show the TTRacing store, with red light under the desk and in hexagon panels on the wall.",
     },
     scene: { kind: "battlestation", rest: 0, hover: 1 },
   },

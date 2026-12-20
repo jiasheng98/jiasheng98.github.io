@@ -53,7 +53,7 @@ export const projects: Project[] = [
     href: "/work/continuity-planner/",
     image: {
       src: "/work/continuity/tile.webp",
-      alt: "Two screens of the continuity planner: the home screen with plan progress, and AI-proposed core businesses beside the assistant.",
+      alt: "A laptop on a dark desk showing the continuity planner: AI-proposed core businesses beside the assistant.",
     },
   },
   {
@@ -64,7 +64,7 @@ export const projects: Project[] = [
     href: "/work/steelcase/",
     image: {
       src: "/work/steelcase/tile.webp",
-      alt: "The Steelcase store on a laptop and a phone: the Karman chair spotlight and the gaming page.",
+      alt: "A laptop and a phone on a dark desk under one lamp, showing the Steelcase store: the Karman chair spotlight and the gaming page.",
     },
   },
   {
@@ -75,7 +75,7 @@ export const projects: Project[] = [
     href: "/work/ttracing/",
     image: {
       src: "/work/ttracing/tile.webp",
-      alt: "The TTRacing store on a laptop and a phone: a product page with fabric and edition choices, and the homepage.",
+      alt: "A laptop and a phone on a dark desk under one lamp, showing the TTRacing store: a product page with fabric and edition choices, and the homepage.",
     },
   },
 ];

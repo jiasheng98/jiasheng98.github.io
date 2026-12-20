@@ -48,3 +48,6 @@ next-env.d.ts
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# Plain-text sources of password-locked pages: only the encrypted output is committed
+/private/
